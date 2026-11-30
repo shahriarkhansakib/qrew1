@@ -2,20 +2,31 @@
 
 import type { AccessContextDto } from '@qrew/contracts';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { type FormEvent, Suspense, useState } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import { authClient } from '@/lib/auth-client';
+import { formatAuthErrorMessage, formatOAuthError } from '@/lib/auth-helpers';
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialOAuthError = formatOAuthError(
+    searchParams.get('error'),
+    searchParams.get('error_description'),
+  );
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mfaStep, setMfaStep] = useState(false);
   const [useBackupCode, setUseBackupCode] = useState(false);
   const [mfaCode, setMfaCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(initialOAuthError);
 
   async function redirectAfterAuth() {
     let target = '/dashboard';
@@ -42,15 +53,23 @@ export default function LoginPage() {
     event.preventDefault();
     setSubmitting(true);
     setErrorMessage(null);
+    setUnverifiedEmail(null);
+    setResendSuccess(false);
 
+    const normalizedEmail = email.trim();
     try {
       const result = await authClient.signIn.email({
-        email: email.trim(),
+        email: normalizedEmail,
         password,
       });
 
       if (result.error) {
-        setErrorMessage(result.error.message ?? 'Invalid email or password');
+        if (result.error.code === 'EMAIL_NOT_VERIFIED' || result.error.status === 403) {
+          setUnverifiedEmail(normalizedEmail.toLowerCase());
+          setErrorMessage('Please verify your email address before signing in.');
+          return;
+        }
+        setErrorMessage(formatAuthErrorMessage(result.error, 'Invalid email or password'));
         return;
       }
 
@@ -72,6 +91,33 @@ export default function LoginPage() {
     }
   }
 
+  async function handleResendVerification() {
+    if (!unverifiedEmail) return;
+    setResendingVerification(true);
+    setErrorMessage(null);
+    setResendSuccess(false);
+
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email: unverifiedEmail,
+        callbackURL: '/dashboard',
+      });
+
+      if (result.error) {
+        setErrorMessage(
+          formatAuthErrorMessage(result.error, 'Unable to resend verification email'),
+        );
+        return;
+      }
+
+      setResendSuccess(true);
+    } catch {
+      setErrorMessage('Network error while resending verification email');
+    } finally {
+      setResendingVerification(false);
+    }
+  }
+
   async function handleMfaVerify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
@@ -84,7 +130,7 @@ export default function LoginPage() {
         : await authClient.twoFactor.verifyTotp({ code: trimmedCode });
 
       if (result.error) {
-        setErrorMessage(result.error.message ?? 'Invalid verification code');
+        setErrorMessage(formatAuthErrorMessage(result.error, 'Invalid verification code'));
         return;
       }
 
@@ -98,13 +144,23 @@ export default function LoginPage() {
 
   async function handleGoogleSignIn() {
     setErrorMessage(null);
-    const result = await authClient.signIn.social({
-      provider: 'google',
-      callbackURL: '/dashboard',
-    });
+    setUnverifiedEmail(null);
+    setGoogleSubmitting(true);
 
-    if (result.error) {
-      setErrorMessage(result.error.message ?? 'Unable to start Google sign-in');
+    try {
+      const result = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: '/dashboard',
+        errorCallbackURL: '/login',
+      });
+
+      if (result.error) {
+        setErrorMessage(formatAuthErrorMessage(result.error, 'Unable to start Google sign-in'));
+      }
+    } catch {
+      setErrorMessage('Network error while starting Google sign-in');
+    } finally {
+      setGoogleSubmitting(false);
     }
   }
 
@@ -121,7 +177,26 @@ export default function LoginPage() {
 
         {errorMessage ? (
           <div role="alert" className="qrew-alert-error">
-            {errorMessage}
+            <div>{errorMessage}</div>
+            {unverifiedEmail ? (
+              <div style={{ marginTop: '0.65rem' }}>
+                <button
+                  type="button"
+                  className="qrew-btn qrew-btn-secondary"
+                  data-testid="login-resend-verification-btn"
+                  disabled={resendingVerification}
+                  onClick={handleResendVerification}
+                >
+                  {resendingVerification ? 'Sending...' : 'Resend verification email'}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {resendSuccess ? (
+          <div data-testid="login-resend-verification-success" className="qrew-alert-success">
+            A new verification link has been sent to <strong>{unverifiedEmail}</strong>.
           </div>
         ) : null}
 
@@ -184,7 +259,22 @@ export default function LoginPage() {
               </div>
 
               <div className="qrew-field">
-                <label htmlFor="login-password">Password</label>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                  }}
+                >
+                  <label htmlFor="login-password">Password</label>
+                  <Link
+                    href="/forgot-password"
+                    data-testid="forgot-password-link"
+                    style={{ fontSize: '0.85rem' }}
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <PasswordInput
                   id="login-password"
                   name="password"
@@ -195,7 +285,7 @@ export default function LoginPage() {
                 />
               </div>
 
-              <button type="submit" className="qrew-btn" disabled={submitting}>
+              <button type="submit" className="qrew-btn" disabled={submitting || googleSubmitting}>
                 {submitting ? 'Signing in...' : 'Sign in'}
               </button>
             </form>
@@ -205,18 +295,45 @@ export default function LoginPage() {
                 type="button"
                 className="qrew-btn qrew-btn-secondary"
                 style={{ width: '100%' }}
+                data-testid="google-signin-btn"
+                disabled={submitting || googleSubmitting}
                 onClick={handleGoogleSignIn}
               >
-                Continue with Google
+                {googleSubmitting ? 'Redirecting to Google...' : 'Continue with Google'}
               </button>
             </div>
 
-            <p style={{ marginTop: '1rem', fontSize: '0.9rem' }}>
-              New to Qrew? <Link href="/register">Create an account</Link>
-            </p>
+            <div style={{ marginTop: '1rem', fontSize: '0.9rem', display: 'grid', gap: '0.35rem' }}>
+              <p style={{ margin: 0 }}>
+                New to Qrew? <Link href="/register">Create an account</Link>
+              </p>
+              <p style={{ margin: 0 }}>
+                Need a verification link?{' '}
+                <Link href="/verify-email" data-testid="resend-verification-link">
+                  Resend verification email
+                </Link>
+              </p>
+            </div>
           </>
         )}
       </section>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="qrew-container">
+          <section className="qrew-card" style={{ maxWidth: '500px', margin: '0 auto' }}>
+            <h1>Sign in to Qrew</h1>
+            <p>Loading...</p>
+          </section>
+        </main>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }

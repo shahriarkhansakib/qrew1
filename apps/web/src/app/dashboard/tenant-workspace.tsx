@@ -6,6 +6,7 @@ import type {
   OfficeDto,
   TenantWithRoleDto,
 } from '@qrew/contracts';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth-client';
@@ -185,17 +186,30 @@ export function TenantWorkspace({ initialUser, initialTenants }: TenantWorkspace
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '1rem',
+          flexWrap: 'wrap',
         }}
       >
         <div>
           <h1 style={{ margin: 0 }}>Qrew Workspace</h1>
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.95rem' }} data-testid="user-email">
-            Signed in as <strong>{initialUser.email}</strong>
+            Signed in as <strong>{initialUser.email}</strong> · 2FA:{' '}
+            <span className="qrew-badge" data-testid="dashboard-mfa-status">
+              {initialUser.mfaEnabled ? 'Enabled' : 'Off'}
+            </span>
           </p>
         </div>
-        <button type="button" className="qrew-btn qrew-btn-secondary" onClick={handleSignOut}>
-          Sign out
-        </button>
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <Link
+            href="/settings/security"
+            className="qrew-btn qrew-btn-secondary"
+            data-testid="account-security-link"
+          >
+            Account & Security
+          </Link>
+          <button type="button" className="qrew-btn qrew-btn-secondary" onClick={handleSignOut}>
+            Sign out
+          </button>
+        </div>
       </header>
 
       {errorMessage ? (

@@ -4,12 +4,15 @@ import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import { authClient } from '@/lib/auth-client';
+import { formatAuthErrorMessage } from '@/lib/auth-helpers';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
@@ -27,15 +30,43 @@ export default function RegisterPage() {
       });
 
       if (result.error) {
-        setErrorMessage(result.error.message ?? 'Unable to create account');
+        setErrorMessage(formatAuthErrorMessage(result.error, 'Unable to create account'));
         return;
       }
 
       setRegisteredEmail(email.trim().toLowerCase());
+      setResendSuccess(false);
     } catch {
       setErrorMessage('Network error while creating your account');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (!registeredEmail) return;
+    setResending(true);
+    setErrorMessage(null);
+    setResendSuccess(false);
+
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email: registeredEmail,
+        callbackURL: '/dashboard',
+      });
+
+      if (result.error) {
+        setErrorMessage(
+          formatAuthErrorMessage(result.error, 'Unable to resend verification email'),
+        );
+        return;
+      }
+
+      setResendSuccess(true);
+    } catch {
+      setErrorMessage('Network error while resending verification email');
+    } finally {
+      setResending(false);
     }
   }
 
@@ -57,8 +88,28 @@ export default function RegisterPage() {
         ) : null}
 
         {registeredEmail ? (
-          <div data-testid="register-success" className="qrew-alert-success">
-            Check your email to verify your account before signing in.
+          <div style={{ display: 'grid', gap: '0.9rem' }}>
+            <div data-testid="register-success" className="qrew-alert-success">
+              Check your email to verify your account before signing in.
+            </div>
+
+            {resendSuccess ? (
+              <div data-testid="resend-verification-success" className="qrew-alert-success">
+                A fresh verification link has been sent to <strong>{registeredEmail}</strong>.
+              </div>
+            ) : null}
+
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="qrew-btn qrew-btn-secondary"
+                data-testid="resend-verification-btn"
+                disabled={resending}
+                onClick={handleResendVerification}
+              >
+                {resending ? 'Sending...' : 'Resend verification email'}
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="qrew-form">
