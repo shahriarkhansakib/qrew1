@@ -3,6 +3,7 @@ import {
   getServerAccessContext,
   getServerPlatformAdmins,
   getServerPlatformStatus,
+  getServerPlatformTenants,
 } from '@/lib/server-api';
 import { AdminMfaGate } from './admin-mfa-gate';
 import { PlatformAdminPanel } from './platform-admin-panel';
@@ -16,16 +17,17 @@ export default async function AdminPage() {
   }
 
   if (access.principalType !== 'admin') {
-    redirect('/dashboard');
+    redirect(access.defaultRedirectPath);
   }
 
   if (access.mfaRequired) {
     return <AdminMfaGate user={access.user} roleKey={access.platformRoleKey ?? 'platform_admin'} />;
   }
 
-  const [status, admins] = await Promise.all([
+  const [status, admins, tenants] = await Promise.all([
     getServerPlatformStatus(),
     getServerPlatformAdmins(),
+    getServerPlatformTenants(),
   ]);
 
   return (
@@ -33,6 +35,7 @@ export default async function AdminPage() {
       initialUser={access.user}
       initialStatus={status}
       initialAdmins={admins}
+      initialTenants={tenants}
       initialRequirePlatformMfa={access.requirePlatformMfa}
       roleKey={access.platformRoleKey ?? 'platform_admin'}
     />

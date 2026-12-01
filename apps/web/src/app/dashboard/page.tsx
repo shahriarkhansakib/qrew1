@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getServerAccessContext, getServerTenants } from '@/lib/server-api';
-import { TenantWorkspace } from './tenant-workspace';
+import { UniversalHub } from './universal-hub';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,5 +16,5 @@ export default async function DashboardPage() {
 
   const tenants = await getServerTenants();
 
-  return <TenantWorkspace initialUser={access.user} initialTenants={tenants} />;
+  return <UniversalHub initialUser={access.user} initialTenants={tenants} />;
 }
