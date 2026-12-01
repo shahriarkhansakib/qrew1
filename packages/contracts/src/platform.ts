@@ -5,6 +5,9 @@ import { UuidV7Schema } from './common.js';
 export const PrincipalTypeSchema = z.enum(['admin', 'user']);
 export type PrincipalType = z.infer<typeof PrincipalTypeSchema>;
 
+export const EntryScopeSchema = z.enum(['platform', 'tenant', 'office']);
+export type EntryScope = z.infer<typeof EntryScopeSchema>;
+
 export const PlatformRoleKeySchema = z.enum(['super_admin', 'platform_admin']);
 export type PlatformRoleKeyDto = z.infer<typeof PlatformRoleKeySchema>;
 
@@ -13,6 +16,10 @@ export const AccessContextDtoSchema = z.object({
   platformRoleKey: PlatformRoleKeySchema.nullable(),
   requirePlatformMfa: z.boolean(),
   mfaRequired: z.boolean(),
+  entryScope: EntryScopeSchema,
+  defaultTenantId: UuidV7Schema.nullable(),
+  defaultOfficeId: UuidV7Schema.nullable(),
+  defaultRedirectPath: z.string(),
   user: AuthenticatedUserDtoSchema,
 });
 
@@ -73,3 +80,32 @@ export const PlatformAdminListItemDtoSchema = z.object({
 });
 
 export type PlatformAdminListItemDto = z.infer<typeof PlatformAdminListItemDtoSchema>;
+
+export const UpdatePlatformAdminStatusRequestSchema = z.object({
+  status: z.enum(['active', 'revoked']),
+});
+
+export type UpdatePlatformAdminStatusRequest = z.infer<
+  typeof UpdatePlatformAdminStatusRequestSchema
+>;
+
+export const PlatformTenantSummaryDtoSchema = z.object({
+  id: UuidV7Schema,
+  name: z.string(),
+  slug: z.string(),
+  status: z.enum(['active', 'suspended']),
+  memberCount: z.number().int().nonnegative(),
+  officeCount: z.number().int().nonnegative(),
+  createdAt: z.string(),
+});
+
+export type PlatformTenantSummaryDto = z.infer<typeof PlatformTenantSummaryDtoSchema>;
+
+export const UpdatePlatformTenantStatusRequestSchema = z.object({
+  status: z.enum(['active', 'suspended']),
+  reason: z.string().trim().min(3).max(500).optional(),
+});
+
+export type UpdatePlatformTenantStatusRequest = z.infer<
+  typeof UpdatePlatformTenantStatusRequestSchema
+>;

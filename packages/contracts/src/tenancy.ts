@@ -52,3 +52,283 @@ export const OfficeDtoSchema = z.object({
 });
 
 export type OfficeDto = z.infer<typeof OfficeDtoSchema>;
+
+export const InvitationStatusSchema = z.enum(['pending', 'accepted', 'revoked', 'expired']);
+export type InvitationStatus = z.infer<typeof InvitationStatusSchema>;
+
+export const MembershipStatusSchema = z.enum(['active', 'suspended', 'revoked']);
+export type MembershipStatus = z.infer<typeof MembershipStatusSchema>;
+
+export const TenantAccountTypeSchema = z.enum(['universal', 'tenant_local']);
+export type TenantAccountType = z.infer<typeof TenantAccountTypeSchema>;
+
+export const OfficeAssignmentStatusSchema = z.enum(['active', 'revoked']);
+export type OfficeAssignmentStatus = z.infer<typeof OfficeAssignmentStatusSchema>;
+
+export const AttachedRoleDtoSchema = z.object({
+  id: UuidV7Schema,
+  key: z.string(),
+  name: z.string(),
+  scopeType: z.enum(['tenant', 'office']),
+  officeId: UuidV7Schema.nullable(),
+});
+
+export type AttachedRoleDto = z.infer<typeof AttachedRoleDtoSchema>;
+
+export const AssignCustomRoleRequestSchema = z.object({
+  roleId: UuidV7Schema,
+});
+
+export type AssignCustomRoleRequest = z.infer<typeof AssignCustomRoleRequestSchema>;
+
+export const UpdateOfficeRequestSchema = z
+  .object({
+    name: z.string().trim().min(2).max(120).optional(),
+    slug: SlugSchema.optional(),
+    status: z.enum(['active', 'archived']).optional(),
+  })
+  .refine(
+    (data) => data.name !== undefined || data.slug !== undefined || data.status !== undefined,
+    {
+      message: 'At least one of name, slug, or status must be provided',
+    },
+  );
+
+export type UpdateOfficeRequest = z.infer<typeof UpdateOfficeRequestSchema>;
+
+export const OfficeWithRoleDtoSchema = OfficeDtoSchema.extend({
+  tenantName: z.string(),
+  tenantSlug: z.string(),
+  effectiveRoleKey: z.string(),
+  effectiveRoleName: z.string(),
+  officeRoleKey: z.string().nullable(),
+  assignmentId: UuidV7Schema.nullable(),
+  assignmentStatus: OfficeAssignmentStatusSchema.nullable(),
+  customRoles: z.array(AttachedRoleDtoSchema).default([]),
+  permissions: z.array(z.string()),
+});
+
+export type OfficeWithRoleDto = z.infer<typeof OfficeWithRoleDtoSchema>;
+
+export const CreateInvitationRequestSchema = z
+  .object({
+    email: z.string().trim().email(),
+    roleId: UuidV7Schema,
+    officeId: UuidV7Schema.optional(),
+    officeRoleId: UuidV7Schema.optional(),
+  })
+  .refine((data) => !(data.officeRoleId && !data.officeId), {
+    message: 'officeId is required when officeRoleId is specified',
+    path: ['officeId'],
+  });
+
+export type CreateInvitationRequest = z.infer<typeof CreateInvitationRequestSchema>;
+
+export const TenantInvitationDtoSchema = z.object({
+  id: UuidV7Schema,
+  tenantId: UuidV7Schema,
+  email: z.string().email(),
+  roleId: UuidV7Schema.nullable(),
+  roleKey: z.string(),
+  roleName: z.string(),
+  officeId: UuidV7Schema.nullable(),
+  officeName: z.string().nullable(),
+  officeRoleId: UuidV7Schema.nullable(),
+  officeRoleKey: z.string().nullable(),
+  status: InvitationStatusSchema,
+  expiresAt: z.string(),
+  acceptedAt: z.string().nullable(),
+  revokedAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export type TenantInvitationDto = z.infer<typeof TenantInvitationDtoSchema>;
+
+export const TenantPortalSummaryDtoSchema = z.object({
+  id: UuidV7Schema,
+  name: z.string(),
+  slug: z.string(),
+  status: z.enum(['active', 'suspended']),
+});
+
+export type TenantPortalSummaryDto = z.infer<typeof TenantPortalSummaryDtoSchema>;
+
+export const InvitationPreviewDtoSchema = z.object({
+  tenantId: UuidV7Schema,
+  tenantName: z.string(),
+  tenantSlug: z.string(),
+  email: z.string().email(),
+  roleName: z.string(),
+  officeName: z.string().nullable(),
+  status: InvitationStatusSchema,
+  expiresAt: z.string(),
+});
+
+export type InvitationPreviewDto = z.infer<typeof InvitationPreviewDtoSchema>;
+
+export const AcceptTenantInvitationRequestSchema = z.object({
+  token: z.string().trim().min(16).max(512),
+  name: z.string().trim().min(2).max(120),
+  password: z.string().min(8).max(128),
+});
+
+export type AcceptTenantInvitationRequest = z.infer<typeof AcceptTenantInvitationRequestSchema>;
+
+export const AcceptInvitationRequestSchema = z.object({
+  token: z.string().trim().min(16).max(512),
+});
+
+export type AcceptInvitationRequest = z.infer<typeof AcceptInvitationRequestSchema>;
+
+export const AcceptInvitationResponseDtoSchema = z.object({
+  invitationId: UuidV7Schema,
+  tenantId: UuidV7Schema,
+  tenantName: z.string(),
+  tenantSlug: z.string(),
+  membershipId: UuidV7Schema,
+  roleKey: z.string(),
+  officeId: UuidV7Schema.nullable(),
+  officeAssignmentId: UuidV7Schema.nullable(),
+  accountType: TenantAccountTypeSchema,
+  defaultRedirectPath: z.string(),
+});
+
+export type AcceptInvitationResponseDto = z.infer<typeof AcceptInvitationResponseDtoSchema>;
+
+export const TenantMemberLoginRequestSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(1).max(128),
+});
+
+export type TenantMemberLoginRequest = z.infer<typeof TenantMemberLoginRequestSchema>;
+
+export const TenantMemberForgotPasswordRequestSchema = z.object({
+  email: z.string().trim().email(),
+});
+
+export type TenantMemberForgotPasswordRequest = z.infer<
+  typeof TenantMemberForgotPasswordRequestSchema
+>;
+
+export const TenantMemberResetPasswordRequestSchema = z.object({
+  token: z.string().trim().min(16).max(512),
+  password: z.string().min(8).max(128),
+});
+
+export type TenantMemberResetPasswordRequest = z.infer<
+  typeof TenantMemberResetPasswordRequestSchema
+>;
+
+export const TenantPortalAccessContextDtoSchema = z.object({
+  actorKind: z.enum(['universal_user', 'tenant_member']),
+  canReturnToUniversalHub: z.boolean(),
+  tenant: TenantWithRoleDtoSchema,
+  membership: z.object({
+    id: UuidV7Schema,
+    userId: UuidV7Schema.nullable(),
+    email: z.string().email(),
+    name: z.string(),
+    accountType: TenantAccountTypeSchema,
+    roleId: UuidV7Schema,
+    roleKey: z.string(),
+    roleName: z.string(),
+    customRoles: z.array(AttachedRoleDtoSchema).default([]),
+    permissions: z.array(z.string()),
+  }),
+  entryScope: z.enum(['tenant', 'office']),
+  defaultOfficeId: UuidV7Schema.nullable(),
+  defaultRedirectPath: z.string(),
+});
+
+export type TenantPortalAccessContextDto = z.infer<typeof TenantPortalAccessContextDtoSchema>;
+
+export const OfficeAssignmentDtoSchema = z.object({
+  id: UuidV7Schema,
+  tenantId: UuidV7Schema,
+  officeId: UuidV7Schema,
+  officeName: z.string(),
+  officeSlug: z.string(),
+  membershipId: UuidV7Schema,
+  userId: UuidV7Schema.nullable(),
+  userName: z.string(),
+  userEmail: z.string().email(),
+  roleId: UuidV7Schema,
+  roleKey: z.string(),
+  roleName: z.string(),
+  customRoles: z.array(AttachedRoleDtoSchema).default([]),
+  status: OfficeAssignmentStatusSchema,
+  createdAt: z.string(),
+});
+
+export type OfficeAssignmentDto = z.infer<typeof OfficeAssignmentDtoSchema>;
+
+export const TenantMemberDtoSchema = z.object({
+  id: UuidV7Schema,
+  tenantId: UuidV7Schema,
+  userId: UuidV7Schema.nullable(),
+  accountType: TenantAccountTypeSchema,
+  email: z.string().email(),
+  name: z.string(),
+  roleId: UuidV7Schema,
+  roleKey: z.string(),
+  roleName: z.string(),
+  customRoles: z.array(AttachedRoleDtoSchema).default([]),
+  status: MembershipStatusSchema,
+  officeAssignments: z.array(OfficeAssignmentDtoSchema),
+  createdAt: z.string(),
+});
+
+export type TenantMemberDto = z.infer<typeof TenantMemberDtoSchema>;
+
+export const UpdateMemberRoleRequestSchema = z.object({
+  roleId: UuidV7Schema,
+});
+
+export type UpdateMemberRoleRequest = z.infer<typeof UpdateMemberRoleRequestSchema>;
+
+export const UpdateMemberStatusRequestSchema = z.object({
+  status: MembershipStatusSchema,
+});
+
+export type UpdateMemberStatusRequest = z.infer<typeof UpdateMemberStatusRequestSchema>;
+
+export const AssignOfficeMemberRequestSchema = z
+  .object({
+    membershipId: UuidV7Schema.optional(),
+    email: z.string().trim().email().optional(),
+    roleId: UuidV7Schema,
+  })
+  .refine((data) => Boolean(data.membershipId) !== Boolean(data.email), {
+    message: 'Provide either membershipId or email (not both)',
+  });
+
+export type AssignOfficeMemberRequest = z.infer<typeof AssignOfficeMemberRequestSchema>;
+
+export const UpdateOfficeAssignmentRequestSchema = z
+  .object({
+    roleId: UuidV7Schema.optional(),
+    status: OfficeAssignmentStatusSchema.optional(),
+  })
+  .refine((data) => data.roleId !== undefined || data.status !== undefined, {
+    message: 'At least one of roleId or status must be provided',
+  });
+
+export type UpdateOfficeAssignmentRequest = z.infer<typeof UpdateOfficeAssignmentRequestSchema>;
+
+export const TransferTenantOwnershipRequestSchema = z.object({
+  targetMembershipId: UuidV7Schema,
+  downgradeSelfToRoleId: UuidV7Schema.optional(),
+});
+
+export type TransferTenantOwnershipRequest = z.infer<typeof TransferTenantOwnershipRequestSchema>;
+
+export const TransferTenantOwnershipResponseDtoSchema = z.object({
+  promotedMembershipId: UuidV7Schema,
+  downgradedMembershipId: UuidV7Schema,
+  downgradeRoleKey: z.string(),
+  promotedToUniversalUser: z.boolean(),
+});
+
+export type TransferTenantOwnershipResponseDto = z.infer<
+  typeof TransferTenantOwnershipResponseDtoSchema
+>;

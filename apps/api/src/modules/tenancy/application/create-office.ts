@@ -50,7 +50,13 @@ export class CreateOfficeUseCase {
           action: 'office.created',
           targetType: 'office',
           targetId: office.id,
-          metadata: { slug: office.slug },
+          metadata: {
+            actorKind: input.decision.actorKind,
+            actorMembershipId: input.decision.actorMembershipId,
+            actorEmail: input.decision.actorEmail,
+            actorName: input.decision.actorName,
+            slug: office.slug,
+          },
         },
         tx,
       );

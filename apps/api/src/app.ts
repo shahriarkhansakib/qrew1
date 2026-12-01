@@ -8,7 +8,11 @@ import { secureHeaders } from 'hono/secure-headers';
 import { ZodError } from 'zod';
 import type { AppContainer } from './composition/container.js';
 import { createAuthRouter } from './modules/authn/index.js';
-import { type AuthzEnvVariables, createAccessContextRouter } from './modules/authz/index.js';
+import {
+  type AuthzEnvVariables,
+  createAccessContextRouter,
+  createAuthzRoleRouter,
+} from './modules/authz/index.js';
 import { createPlatformAdminRouter } from './modules/platform-admin/index.js';
 import { createTenancyRouter } from './modules/tenancy/index.js';
 import { AppError } from './shared/errors.js';
@@ -177,13 +181,56 @@ export function createApp(container: AppContainer): OpenAPIHono<{ Variables: Aut
   );
   app.route(
     '/',
+    createAuthzRoleRouter({
+      actorSessionResolver: container.actorSessionResolver,
+      authorizationEngine: container.authorizationEngine,
+      listPermissions: container.listPermissions,
+      listTenantRoles: container.listTenantRoles,
+      listOfficeRoles: container.listOfficeRoles,
+      createCustomRole: container.createCustomRole,
+      updateCustomRole: container.updateCustomRole,
+      deleteCustomRole: container.deleteCustomRole,
+      listTenantAuditLogs: container.listTenantAuditLogs,
+      listOfficeAuditLogs: container.listOfficeAuditLogs,
+    }),
+  );
+  app.route(
+    '/',
     createTenancyRouter({
+      isProduction: container.env.NODE_ENV === 'production',
       sessionResolver: container.sessionResolver,
+      actorSessionResolver: container.actorSessionResolver,
       authorizationEngine: container.authorizationEngine,
       createTenant: container.createTenant,
       listUserTenants: container.listUserTenants,
       createOffice: container.createOffice,
       listOffices: container.listOffices,
+      listAccessibleOffices: container.listAccessibleOffices,
+      getOfficeDetail: container.getOfficeDetail,
+      updateOffice: container.updateOffice,
+      createInvitation: container.createInvitation,
+      listInvitations: container.listInvitations,
+      revokeInvitation: container.revokeInvitation,
+      getTenantPortalSummary: container.getTenantPortalSummary,
+      previewTenantInvitation: container.previewTenantInvitation,
+      acceptTenantInvitation: container.acceptTenantInvitation,
+      memberLogin: container.memberLogin,
+      memberLogout: container.memberLogout,
+      requestMemberPasswordReset: container.requestMemberPasswordReset,
+      resetMemberPassword: container.resetMemberPassword,
+      resolvePortalAccessContext: container.resolvePortalAccessContext,
+      listTenantMembers: container.listTenantMembers,
+      updateMemberRole: container.updateMemberRole,
+      updateMemberStatus: container.updateMemberStatus,
+      deleteMemberPermanently: container.deleteMemberPermanently,
+      attachMemberCustomRole: container.attachMemberCustomRole,
+      detachMemberCustomRole: container.detachMemberCustomRole,
+      transferOwnership: container.transferOwnership,
+      assignOfficeMember: container.assignOfficeMember,
+      listOfficeMembers: container.listOfficeMembers,
+      updateOfficeAssignment: container.updateOfficeAssignment,
+      attachOfficeCustomRole: container.attachOfficeCustomRole,
+      detachOfficeCustomRole: container.detachOfficeCustomRole,
     }),
   );
   app.route(
@@ -193,7 +240,11 @@ export function createApp(container: AppContainer): OpenAPIHono<{ Variables: Aut
       authorizationEngine: container.authorizationEngine,
       provisionAdmin: container.provisionPlatformAdmin,
       listAdmins: container.listPlatformAdmins,
+      updateAdminStatus: container.updatePlatformAdminStatus,
+      listTenants: container.listPlatformTenants,
+      updateTenantStatus: container.updatePlatformTenantStatus,
       updateSecuritySettings: container.updatePlatformSecuritySettings,
+      listAuditLogs: container.listPlatformAuditLogs,
       tenantStats: container.tenancyRepo,
     }),
   );

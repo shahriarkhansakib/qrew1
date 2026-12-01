@@ -1,27 +1,46 @@
-import { and, count, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or } from 'drizzle-orm';
 import { type AppDatabase, resolveDbExecutor } from '../../../db/client.js';
 import { generateId } from '../../../shared/id.js';
 import type { TransactionContext } from '../../../shared/unit-of-work.js';
-import type { UserId } from '../../authn/index.js';
+import { asUserId, type UserId } from '../../authn/index.js';
 import {
   type ActiveOfficeAccessRecord,
   type ActiveTenantMembershipRecord,
   asOfficeId,
   asTenantId,
   type OfficeId,
+  type RoleTenantContextPort,
   type TenantId,
   type TenantScopeMembershipLookupPort,
+  type UserScopeBinding,
 } from '../../authz/index.js';
 import type {
+  OfficeAssignmentRecord,
   OfficeEntity,
+  PlatformTenantStatsRecord,
   TenancyRepositoryPort,
   TenantEntity,
+  TenantInvitationEntity,
+  TenantMemberPasswordResetRecord,
+  TenantMemberSessionRecord,
+  TenantMemberSessionWithContext,
+  TenantMembershipRecord,
   TenantMembershipRow,
 } from '../domain/tenancy.js';
-import { officeAssignments, offices, tenantMemberships, tenants } from './schema.js';
+import {
+  officeAssignmentRoles,
+  officeAssignments,
+  offices,
+  tenantInvitations,
+  tenantMemberPasswordResets,
+  tenantMemberRoles,
+  tenantMemberSessions,
+  tenantMemberships,
+  tenants,
+} from './schema.js';
 
 export class DrizzleTenancyRepository
-  implements TenancyRepositoryPort, TenantScopeMembershipLookupPort
+  implements TenancyRepositoryPort, TenantScopeMembershipLookupPort, RoleTenantContextPort
 {
   constructor(private readonly db: AppDatabase) {}
 
@@ -34,6 +53,168 @@ export class DrizzleTenancyRepository
       .limit(1);
 
     return rows.length > 0;
+  }
+
+  async listAdditionalRolesForMemberships(
+    tenantId: TenantId,
+    membershipIds: readonly string[],
+    tx?: TransactionContext,
+  ): Promise<ReadonlyMap<string, readonly string[]>> {
+    const uniqueIds = [...new Set(membershipIds)];
+    if (uniqueIds.length === 0) {
+      return new Map();
+    }
+
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select({
+        membershipId: tenantMemberRoles.membershipId,
+        roleId: tenantMemberRoles.roleId,
+      })
+      .from(tenantMemberRoles)
+      .where(
+        and(
+          eq(tenantMemberRoles.tenantId, tenantId),
+          inArray(tenantMemberRoles.membershipId, uniqueIds),
+        ),
+      )
+      .orderBy(asc(tenantMemberRoles.createdAt));
+
+    const result = new Map<string, string[]>();
+    for (const row of rows) {
+      const existing = result.get(row.membershipId);
+      if (existing) {
+        existing.push(row.roleId);
+      } else {
+        result.set(row.membershipId, [row.roleId]);
+      }
+    }
+    return result;
+  }
+
+  async listAdditionalRolesForOfficeAssignments(
+    tenantId: TenantId,
+    assignmentIds: readonly string[],
+    tx?: TransactionContext,
+  ): Promise<ReadonlyMap<string, readonly string[]>> {
+    const uniqueIds = [...new Set(assignmentIds)];
+    if (uniqueIds.length === 0) {
+      return new Map();
+    }
+
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select({
+        assignmentId: officeAssignmentRoles.assignmentId,
+        roleId: officeAssignmentRoles.roleId,
+      })
+      .from(officeAssignmentRoles)
+      .where(
+        and(
+          eq(officeAssignmentRoles.tenantId, tenantId),
+          inArray(officeAssignmentRoles.assignmentId, uniqueIds),
+        ),
+      )
+      .orderBy(asc(officeAssignmentRoles.createdAt));
+
+    const result = new Map<string, string[]>();
+    for (const row of rows) {
+      const existing = result.get(row.assignmentId);
+      if (existing) {
+        existing.push(row.roleId);
+      } else {
+        result.set(row.assignmentId, [row.roleId]);
+      }
+    }
+    return result;
+  }
+
+  async attachMemberCustomRole(
+    input: { readonly tenantId: TenantId; readonly membershipId: string; readonly roleId: string },
+    tx?: TransactionContext,
+  ): Promise<boolean> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const inserted = await executor
+      .insert(tenantMemberRoles)
+      .values({
+        id: generateId(),
+        tenantId: input.tenantId,
+        membershipId: input.membershipId,
+        roleId: input.roleId,
+      })
+      .onConflictDoNothing()
+      .returning({ id: tenantMemberRoles.id });
+
+    return inserted.length > 0;
+  }
+
+  async detachMemberCustomRole(
+    input: { readonly tenantId: TenantId; readonly membershipId: string; readonly roleId: string },
+    tx?: TransactionContext,
+  ): Promise<boolean> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const deleted = await executor
+      .delete(tenantMemberRoles)
+      .where(
+        and(
+          eq(tenantMemberRoles.tenantId, input.tenantId),
+          eq(tenantMemberRoles.membershipId, input.membershipId),
+          eq(tenantMemberRoles.roleId, input.roleId),
+        ),
+      )
+      .returning({ id: tenantMemberRoles.id });
+
+    return deleted.length > 0;
+  }
+
+  async attachOfficeAssignmentCustomRole(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly assignmentId: string;
+      readonly roleId: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<boolean> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const inserted = await executor
+      .insert(officeAssignmentRoles)
+      .values({
+        id: generateId(),
+        tenantId: input.tenantId,
+        officeId: input.officeId,
+        assignmentId: input.assignmentId,
+        roleId: input.roleId,
+      })
+      .onConflictDoNothing()
+      .returning({ id: officeAssignmentRoles.id });
+
+    return inserted.length > 0;
+  }
+
+  async detachOfficeAssignmentCustomRole(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly assignmentId: string;
+      readonly roleId: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<boolean> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const deleted = await executor
+      .delete(officeAssignmentRoles)
+      .where(
+        and(
+          eq(officeAssignmentRoles.tenantId, input.tenantId),
+          eq(officeAssignmentRoles.officeId, input.officeId),
+          eq(officeAssignmentRoles.assignmentId, input.assignmentId),
+          eq(officeAssignmentRoles.roleId, input.roleId),
+        ),
+      )
+      .returning({ id: officeAssignmentRoles.id });
+
+    return deleted.length > 0;
   }
 
   async findActiveTenantMembership(
@@ -57,7 +238,51 @@ export class DrizzleTenancyRepository
       )
       .limit(1);
 
-    return rows[0] ?? null;
+    const row = rows[0];
+    if (!row) return null;
+
+    const additionalMap = await this.listAdditionalRolesForMemberships(tenantId, [
+      row.membershipId,
+    ]);
+    return {
+      membershipId: row.membershipId,
+      roleId: row.roleId,
+      additionalRoleIds: additionalMap.get(row.membershipId) ?? [],
+    };
+  }
+
+  async findActiveTenantMembershipById(
+    membershipId: string,
+    tenantId: TenantId,
+  ): Promise<ActiveTenantMembershipRecord | null> {
+    const rows = await this.db
+      .select({
+        membershipId: tenantMemberships.id,
+        roleId: tenantMemberships.roleId,
+      })
+      .from(tenantMemberships)
+      .innerJoin(tenants, eq(tenantMemberships.tenantId, tenants.id))
+      .where(
+        and(
+          eq(tenantMemberships.id, membershipId),
+          eq(tenantMemberships.tenantId, tenantId),
+          eq(tenantMemberships.status, 'active'),
+          eq(tenants.status, 'active'),
+        ),
+      )
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+
+    const additionalMap = await this.listAdditionalRolesForMemberships(tenantId, [
+      row.membershipId,
+    ]);
+    return {
+      membershipId: row.membershipId,
+      roleId: row.roleId,
+      additionalRoleIds: additionalMap.get(row.membershipId) ?? [],
+    };
   }
 
   async findActiveOfficeAccess(
@@ -69,6 +294,7 @@ export class DrizzleTenancyRepository
       .select({
         membershipId: tenantMemberships.id,
         tenantRoleId: tenantMemberships.roleId,
+        assignmentId: officeAssignments.id,
         officeRoleId: officeAssignments.roleId,
         officeStatus: officeAssignments.status,
       })
@@ -104,11 +330,221 @@ export class DrizzleTenancyRepository
     const row = rows[0];
     if (!row) return null;
 
+    const activeAssignmentId = row.officeStatus === 'active' ? row.assignmentId : null;
+    const [tenantAdditionalMap, officeAdditionalMap] = await Promise.all([
+      this.listAdditionalRolesForMemberships(tenantId, [row.membershipId]),
+      activeAssignmentId
+        ? this.listAdditionalRolesForOfficeAssignments(tenantId, [activeAssignmentId])
+        : Promise.resolve(new Map<string, readonly string[]>()),
+    ]);
+
     return {
       membershipId: row.membershipId,
       tenantRoleId: row.tenantRoleId,
+      tenantAdditionalRoleIds: tenantAdditionalMap.get(row.membershipId) ?? [],
       officeRoleId: row.officeStatus === 'active' ? row.officeRoleId : null,
+      officeAdditionalRoleIds: activeAssignmentId
+        ? (officeAdditionalMap.get(activeAssignmentId) ?? [])
+        : [],
     };
+  }
+
+  async findActiveOfficeAccessByMembership(
+    membershipId: string,
+    tenantId: TenantId,
+    officeId: OfficeId,
+  ): Promise<ActiveOfficeAccessRecord | null> {
+    const rows = await this.db
+      .select({
+        membershipId: tenantMemberships.id,
+        tenantRoleId: tenantMemberships.roleId,
+        assignmentId: officeAssignments.id,
+        officeRoleId: officeAssignments.roleId,
+        officeStatus: officeAssignments.status,
+      })
+      .from(offices)
+      .innerJoin(tenants, eq(offices.tenantId, tenants.id))
+      .innerJoin(
+        tenantMemberships,
+        and(
+          eq(tenantMemberships.tenantId, offices.tenantId),
+          eq(tenantMemberships.id, membershipId),
+          eq(tenantMemberships.status, 'active'),
+        ),
+      )
+      .leftJoin(
+        officeAssignments,
+        and(
+          eq(officeAssignments.tenantId, offices.tenantId),
+          eq(officeAssignments.officeId, offices.id),
+          eq(officeAssignments.membershipId, tenantMemberships.id),
+          eq(officeAssignments.status, 'active'),
+        ),
+      )
+      .where(
+        and(
+          eq(offices.id, officeId),
+          eq(offices.tenantId, tenantId),
+          eq(offices.status, 'active'),
+          eq(tenants.status, 'active'),
+        ),
+      )
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+
+    const activeAssignmentId = row.officeStatus === 'active' ? row.assignmentId : null;
+    const [tenantAdditionalMap, officeAdditionalMap] = await Promise.all([
+      this.listAdditionalRolesForMemberships(tenantId, [row.membershipId]),
+      activeAssignmentId
+        ? this.listAdditionalRolesForOfficeAssignments(tenantId, [activeAssignmentId])
+        : Promise.resolve(new Map<string, readonly string[]>()),
+    ]);
+
+    return {
+      membershipId: row.membershipId,
+      tenantRoleId: row.tenantRoleId,
+      tenantAdditionalRoleIds: tenantAdditionalMap.get(row.membershipId) ?? [],
+      officeRoleId: row.officeStatus === 'active' ? row.officeRoleId : null,
+      officeAdditionalRoleIds: activeAssignmentId
+        ? (officeAdditionalMap.get(activeAssignmentId) ?? [])
+        : [],
+    };
+  }
+
+  async listMembershipScopeBindings(
+    membershipId: string,
+    tenantId: TenantId,
+  ): Promise<readonly UserScopeBinding[]> {
+    const membershipRows = await this.db
+      .select({
+        membershipId: tenantMemberships.id,
+        tenantId: tenantMemberships.tenantId,
+        tenantRoleId: tenantMemberships.roleId,
+      })
+      .from(tenantMemberships)
+      .innerJoin(tenants, eq(tenantMemberships.tenantId, tenants.id))
+      .where(
+        and(
+          eq(tenantMemberships.id, membershipId),
+          eq(tenantMemberships.tenantId, tenantId),
+          eq(tenantMemberships.status, 'active'),
+          eq(tenants.status, 'active'),
+        ),
+      );
+
+    if (membershipRows.length === 0) {
+      return [];
+    }
+
+    const [assignmentRows, additionalMap] = await Promise.all([
+      this.db
+        .select({
+          membershipId: officeAssignments.membershipId,
+          officeId: officeAssignments.officeId,
+        })
+        .from(officeAssignments)
+        .innerJoin(offices, eq(officeAssignments.officeId, offices.id))
+        .where(
+          and(
+            eq(officeAssignments.tenantId, tenantId),
+            eq(officeAssignments.membershipId, membershipId),
+            eq(officeAssignments.status, 'active'),
+            eq(offices.status, 'active'),
+          ),
+        )
+        .orderBy(asc(officeAssignments.createdAt)),
+      this.listAdditionalRolesForMemberships(tenantId, [membershipId]),
+    ]);
+
+    const activeOfficeIds = assignmentRows.map((row) => asOfficeId(row.officeId));
+    return membershipRows.map((row) => ({
+      tenantId: asTenantId(row.tenantId),
+      membershipId: row.membershipId,
+      tenantRoleId: row.tenantRoleId,
+      tenantAdditionalRoleIds: additionalMap.get(row.membershipId) ?? [],
+      activeOfficeIds,
+    }));
+  }
+
+  async listUserScopeBindings(userId: UserId): Promise<readonly UserScopeBinding[]> {
+    const membershipRows = await this.db
+      .select({
+        membershipId: tenantMemberships.id,
+        tenantId: tenantMemberships.tenantId,
+        tenantRoleId: tenantMemberships.roleId,
+      })
+      .from(tenantMemberships)
+      .innerJoin(tenants, eq(tenantMemberships.tenantId, tenants.id))
+      .where(
+        and(
+          eq(tenantMemberships.userId, userId),
+          eq(tenantMemberships.status, 'active'),
+          eq(tenants.status, 'active'),
+        ),
+      )
+      .orderBy(asc(tenantMemberships.createdAt));
+
+    if (membershipRows.length === 0) {
+      return [];
+    }
+
+    const membershipIds = membershipRows.map((row) => row.membershipId);
+    const [assignmentRows, additionalRoleRows] = await Promise.all([
+      this.db
+        .select({
+          membershipId: officeAssignments.membershipId,
+          officeId: officeAssignments.officeId,
+        })
+        .from(officeAssignments)
+        .innerJoin(offices, eq(officeAssignments.officeId, offices.id))
+        .where(
+          and(
+            inArray(officeAssignments.membershipId, membershipIds),
+            eq(officeAssignments.status, 'active'),
+            eq(offices.status, 'active'),
+          ),
+        )
+        .orderBy(asc(officeAssignments.createdAt)),
+      this.db
+        .select({
+          membershipId: tenantMemberRoles.membershipId,
+          roleId: tenantMemberRoles.roleId,
+        })
+        .from(tenantMemberRoles)
+        .where(inArray(tenantMemberRoles.membershipId, membershipIds))
+        .orderBy(asc(tenantMemberRoles.createdAt)),
+    ]);
+
+    const officesByMembership = new Map<string, OfficeId[]>();
+    for (const row of assignmentRows) {
+      const list = officesByMembership.get(row.membershipId);
+      const officeId = asOfficeId(row.officeId);
+      if (list) {
+        list.push(officeId);
+      } else {
+        officesByMembership.set(row.membershipId, [officeId]);
+      }
+    }
+
+    const additionalRolesByMembership = new Map<string, string[]>();
+    for (const row of additionalRoleRows) {
+      const list = additionalRolesByMembership.get(row.membershipId);
+      if (list) {
+        list.push(row.roleId);
+      } else {
+        additionalRolesByMembership.set(row.membershipId, [row.roleId]);
+      }
+    }
+
+    return membershipRows.map((row) => ({
+      tenantId: asTenantId(row.tenantId),
+      membershipId: row.membershipId,
+      tenantRoleId: row.tenantRoleId,
+      tenantAdditionalRoleIds: additionalRolesByMembership.get(row.membershipId) ?? [],
+      activeOfficeIds: officesByMembership.get(row.membershipId) ?? [],
+    }));
   }
 
   async findTenantBySlug(slug: string, tx?: TransactionContext): Promise<TenantEntity | null> {
@@ -121,6 +557,21 @@ export class DrizzleTenancyRepository
   async findTenantById(tenantId: TenantId, tx?: TransactionContext): Promise<TenantEntity | null> {
     const executor = resolveDbExecutor(this.db, tx);
     const rows = await executor.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1);
+    const row = rows[0];
+    return row ? this.toTenantEntity(row) : null;
+  }
+
+  async lockTenantForUpdate(
+    tenantId: TenantId,
+    tx: TransactionContext,
+  ): Promise<TenantEntity | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .for('update')
+      .limit(1);
     const row = rows[0];
     return row ? this.toTenantEntity(row) : null;
   }
@@ -145,15 +596,38 @@ export class DrizzleTenancyRepository
     return this.toTenantEntity(row);
   }
 
+  async updateTenantStatus(
+    input: { readonly tenantId: TenantId; readonly status: 'active' | 'suspended' },
+    tx?: TransactionContext,
+  ): Promise<TenantEntity> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .update(tenants)
+      .set({
+        status: input.status,
+        updatedAt: new Date(),
+      })
+      .where(eq(tenants.id, input.tenantId))
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error(`Tenant not found: ${input.tenantId}`);
+    return this.toTenantEntity(row);
+  }
+
   async insertMembership(
     input: {
       readonly tenantId: TenantId;
-      readonly userId: UserId;
+      readonly userId: UserId | null;
+      readonly email: string;
+      readonly name: string;
+      readonly passwordHash?: string | null;
+      readonly emailVerifiedAt?: Date | null;
       readonly roleId: string;
       readonly status?: 'active' | 'suspended' | 'revoked';
     },
     tx?: TransactionContext,
-  ): Promise<{ readonly id: string }> {
+  ): Promise<TenantMembershipRecord> {
     const executor = resolveDbExecutor(this.db, tx);
     const rows = await executor
       .insert(tenantMemberships)
@@ -161,14 +635,393 @@ export class DrizzleTenancyRepository
         id: generateId(),
         tenantId: input.tenantId,
         userId: input.userId,
+        email: input.email.trim().toLowerCase(),
+        name: input.name.trim(),
+        passwordHash: input.passwordHash ?? null,
+        emailVerifiedAt: input.emailVerifiedAt ?? null,
         roleId: input.roleId,
         status: input.status ?? 'active',
       })
-      .returning({ id: tenantMemberships.id });
+      .returning();
 
     const row = rows[0];
     if (!row) throw new Error('Failed to insert tenant membership');
-    return row;
+    return this.toMembershipRecord(row);
+  }
+
+  async findMembershipById(
+    tenantId: TenantId,
+    membershipId: string,
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(tenantMemberships)
+      .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.id, membershipId)))
+      .limit(1);
+
+    const row = rows[0];
+    return row ? this.toMembershipRecord(row) : null;
+  }
+
+  async findMembershipByTenantAndUser(
+    tenantId: TenantId,
+    userId: UserId,
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(tenantMemberships)
+      .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.userId, userId)))
+      .limit(1);
+
+    const row = rows[0];
+    return row ? this.toMembershipRecord(row) : null;
+  }
+
+  async findMembershipByTenantAndEmail(
+    tenantId: TenantId,
+    email: string,
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const normalizedEmail = email.trim().toLowerCase();
+    const rows = await executor
+      .select()
+      .from(tenantMemberships)
+      .where(
+        and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.email, normalizedEmail)),
+      )
+      .limit(1);
+
+    const row = rows[0];
+    return row ? this.toMembershipRecord(row) : null;
+  }
+
+  async listMembershipsByTenant(tenantId: TenantId): Promise<readonly TenantMembershipRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(tenantMemberships)
+      .where(eq(tenantMemberships.tenantId, tenantId))
+      .orderBy(asc(tenantMemberships.createdAt));
+
+    return rows.map((row) => this.toMembershipRecord(row));
+  }
+
+  async countActiveMembershipsWithRole(
+    tenantId: TenantId,
+    roleId: string,
+    tx?: TransactionContext,
+  ): Promise<number> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select({ value: count() })
+      .from(tenantMemberships)
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, tenantId),
+          eq(tenantMemberships.roleId, roleId),
+          eq(tenantMemberships.status, 'active'),
+        ),
+      );
+
+    return Number(rows[0]?.value ?? 0);
+  }
+
+  async updateMembershipRole(
+    input: { readonly tenantId: TenantId; readonly membershipId: string; readonly roleId: string },
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .update(tenantMemberships)
+      .set({
+        roleId: input.roleId,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, input.tenantId),
+          eq(tenantMemberships.id, input.membershipId),
+        ),
+      )
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Tenant membership not found');
+    return this.toMembershipRecord(row);
+  }
+
+  async updateMembershipStatus(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly status: 'active' | 'suspended' | 'revoked';
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .update(tenantMemberships)
+      .set({
+        status: input.status,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, input.tenantId),
+          eq(tenantMemberships.id, input.membershipId),
+        ),
+      )
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Tenant membership not found');
+    return this.toMembershipRecord(row);
+  }
+
+  async promoteMembershipToUniversalUser(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly userId: UserId;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const now = new Date();
+    const rows = await executor
+      .update(tenantMemberships)
+      .set({
+        userId: input.userId,
+        passwordHash: null,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, input.tenantId),
+          eq(tenantMemberships.id, input.membershipId),
+        ),
+      )
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Tenant membership not found');
+    return this.toMembershipRecord(row);
+  }
+
+  async updateMembershipPasswordHash(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly passwordHash: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .update(tenantMemberships)
+      .set({
+        passwordHash: input.passwordHash,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, input.tenantId),
+          eq(tenantMemberships.id, input.membershipId),
+        ),
+      )
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Tenant membership not found');
+    return this.toMembershipRecord(row);
+  }
+
+  async deleteMembershipPermanently(
+    input: { readonly tenantId: TenantId; readonly membershipId: string },
+    tx?: TransactionContext,
+  ): Promise<void> {
+    const executor = resolveDbExecutor(this.db, tx);
+    await executor
+      .delete(tenantMemberships)
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, input.tenantId),
+          eq(tenantMemberships.id, input.membershipId),
+        ),
+      );
+  }
+
+  async insertMemberSession(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly tokenHash: string;
+      readonly expiresAt: Date;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMemberSessionRecord> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const now = new Date();
+    const rows = await executor
+      .insert(tenantMemberSessions)
+      .values({
+        id: generateId(),
+        tenantId: input.tenantId,
+        membershipId: input.membershipId,
+        tokenHash: input.tokenHash,
+        expiresAt: input.expiresAt,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Failed to insert tenant member session');
+    return {
+      id: row.id,
+      tenantId: asTenantId(row.tenantId),
+      membershipId: row.membershipId,
+      tokenHash: row.tokenHash,
+      expiresAt: row.expiresAt,
+      createdAt: row.createdAt,
+    };
+  }
+
+  async findMemberSessionByTokenHash(
+    tokenHash: string,
+  ): Promise<TenantMemberSessionWithContext | null> {
+    const rows = await this.db
+      .select({
+        sessionId: tenantMemberSessions.id,
+        tenantId: tenantMemberSessions.tenantId,
+        tenantSlug: tenants.slug,
+        tenantStatus: tenants.status,
+        membershipId: tenantMemberships.id,
+        email: tenantMemberships.email,
+        name: tenantMemberships.name,
+        membershipStatus: tenantMemberships.status,
+        userId: tenantMemberships.userId,
+        expiresAt: tenantMemberSessions.expiresAt,
+      })
+      .from(tenantMemberSessions)
+      .innerJoin(
+        tenantMemberships,
+        and(
+          eq(tenantMemberSessions.tenantId, tenantMemberships.tenantId),
+          eq(tenantMemberSessions.membershipId, tenantMemberships.id),
+        ),
+      )
+      .innerJoin(tenants, eq(tenantMemberSessions.tenantId, tenants.id))
+      .where(eq(tenantMemberSessions.tokenHash, tokenHash))
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+
+    return {
+      sessionId: row.sessionId,
+      tenantId: asTenantId(row.tenantId),
+      tenantSlug: row.tenantSlug,
+      tenantStatus: row.tenantStatus,
+      membershipId: row.membershipId,
+      email: row.email,
+      name: row.name,
+      membershipStatus: row.membershipStatus,
+      userId: row.userId ? asUserId(row.userId) : null,
+      expiresAt: row.expiresAt,
+    };
+  }
+
+  async deleteMemberSessionByTokenHash(tokenHash: string, tx?: TransactionContext): Promise<void> {
+    const executor = resolveDbExecutor(this.db, tx);
+    await executor
+      .delete(tenantMemberSessions)
+      .where(eq(tenantMemberSessions.tokenHash, tokenHash));
+  }
+
+  async deleteMemberSessionsForMembership(
+    input: { readonly tenantId: TenantId; readonly membershipId: string },
+    tx?: TransactionContext,
+  ): Promise<void> {
+    const executor = resolveDbExecutor(this.db, tx);
+    await executor
+      .delete(tenantMemberSessions)
+      .where(
+        and(
+          eq(tenantMemberSessions.tenantId, input.tenantId),
+          eq(tenantMemberSessions.membershipId, input.membershipId),
+        ),
+      );
+  }
+
+  async insertMemberPasswordReset(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly tokenHash: string;
+      readonly expiresAt: Date;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMemberPasswordResetRecord> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .insert(tenantMemberPasswordResets)
+      .values({
+        id: generateId(),
+        tenantId: input.tenantId,
+        membershipId: input.membershipId,
+        tokenHash: input.tokenHash,
+        expiresAt: input.expiresAt,
+      })
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Failed to insert password reset token');
+    return {
+      id: row.id,
+      tenantId: asTenantId(row.tenantId),
+      membershipId: row.membershipId,
+      tokenHash: row.tokenHash,
+      expiresAt: row.expiresAt,
+      usedAt: row.usedAt,
+      createdAt: row.createdAt,
+    };
+  }
+
+  async findMemberPasswordResetByTokenHash(
+    tokenHash: string,
+    tx?: TransactionContext,
+  ): Promise<TenantMemberPasswordResetRecord | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(tenantMemberPasswordResets)
+      .where(eq(tenantMemberPasswordResets.tokenHash, tokenHash))
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      tenantId: asTenantId(row.tenantId),
+      membershipId: row.membershipId,
+      tokenHash: row.tokenHash,
+      expiresAt: row.expiresAt,
+      usedAt: row.usedAt,
+      createdAt: row.createdAt,
+    };
+  }
+
+  async markMemberPasswordResetUsed(resetId: string, tx?: TransactionContext): Promise<void> {
+    const executor = resolveDbExecutor(this.db, tx);
+    await executor
+      .update(tenantMemberPasswordResets)
+      .set({ usedAt: new Date() })
+      .where(eq(tenantMemberPasswordResets.id, resetId));
   }
 
   async listTenantMembershipsForUser(userId: UserId): Promise<readonly TenantMembershipRow[]> {
@@ -213,6 +1066,75 @@ export class DrizzleTenancyRepository
     return row ? this.toOfficeEntity(row) : null;
   }
 
+  async findOfficeById(
+    tenantId: TenantId,
+    officeId: OfficeId,
+    tx?: TransactionContext,
+  ): Promise<OfficeEntity | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(offices)
+      .where(and(eq(offices.tenantId, tenantId), eq(offices.id, officeId)))
+      .limit(1);
+
+    const row = rows[0];
+    return row ? this.toOfficeEntity(row) : null;
+  }
+
+  async officeExistsInTenant(
+    tenantId: TenantId,
+    officeId: OfficeId,
+    tx?: TransactionContext,
+  ): Promise<boolean> {
+    const office = await this.findOfficeById(tenantId, officeId, tx);
+    return office !== null && office.status === 'active';
+  }
+
+  async isRoleInUse(roleId: string, tx?: TransactionContext): Promise<boolean> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const memberRows = await executor
+      .select({ id: tenantMemberships.id })
+      .from(tenantMemberships)
+      .where(eq(tenantMemberships.roleId, roleId))
+      .limit(1);
+    if (memberRows.length > 0) return true;
+
+    const additionalMemberRows = await executor
+      .select({ id: tenantMemberRoles.id })
+      .from(tenantMemberRoles)
+      .where(eq(tenantMemberRoles.roleId, roleId))
+      .limit(1);
+    if (additionalMemberRows.length > 0) return true;
+
+    const officeRows = await executor
+      .select({ id: officeAssignments.id })
+      .from(officeAssignments)
+      .where(eq(officeAssignments.roleId, roleId))
+      .limit(1);
+    if (officeRows.length > 0) return true;
+
+    const additionalOfficeRows = await executor
+      .select({ id: officeAssignmentRoles.id })
+      .from(officeAssignmentRoles)
+      .where(eq(officeAssignmentRoles.roleId, roleId))
+      .limit(1);
+    if (additionalOfficeRows.length > 0) return true;
+
+    const inviteRows = await executor
+      .select({ id: tenantInvitations.id })
+      .from(tenantInvitations)
+      .where(
+        and(
+          eq(tenantInvitations.status, 'pending'),
+          or(eq(tenantInvitations.roleId, roleId), eq(tenantInvitations.officeRoleId, roleId)),
+        ),
+      )
+      .limit(1);
+
+    return inviteRows.length > 0;
+  }
+
   async insertOffice(
     input: {
       readonly tenantId: TenantId;
@@ -238,6 +1160,33 @@ export class DrizzleTenancyRepository
     return this.toOfficeEntity(row);
   }
 
+  async updateOffice(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly name?: string;
+      readonly slug?: string;
+      readonly status?: 'active' | 'archived';
+    },
+    tx?: TransactionContext,
+  ): Promise<OfficeEntity> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .update(offices)
+      .set({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.slug !== undefined ? { slug: input.slug } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(offices.tenantId, input.tenantId), eq(offices.id, input.officeId)))
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Office not found');
+    return this.toOfficeEntity(row);
+  }
+
   async listOfficesByTenant(tenantId: TenantId): Promise<readonly OfficeEntity[]> {
     const rows = await this.db
       .select()
@@ -247,9 +1196,344 @@ export class DrizzleTenancyRepository
     return rows.map((row) => this.toOfficeEntity(row));
   }
 
+  async listOfficeAssignmentsByTenant(
+    tenantId: TenantId,
+  ): Promise<readonly OfficeAssignmentRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(officeAssignments)
+      .where(eq(officeAssignments.tenantId, tenantId))
+      .orderBy(asc(officeAssignments.createdAt));
+
+    return rows.map((row) => this.toOfficeAssignmentRecord(row));
+  }
+
+  async listOfficeAssignmentsByOffice(
+    tenantId: TenantId,
+    officeId: OfficeId,
+  ): Promise<readonly OfficeAssignmentRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(officeAssignments)
+      .where(
+        and(eq(officeAssignments.tenantId, tenantId), eq(officeAssignments.officeId, officeId)),
+      )
+      .orderBy(asc(officeAssignments.createdAt));
+
+    return rows.map((row) => this.toOfficeAssignmentRecord(row));
+  }
+
+  async findOfficeAssignmentById(
+    tenantId: TenantId,
+    officeId: OfficeId,
+    assignmentId: string,
+    tx?: TransactionContext,
+  ): Promise<OfficeAssignmentRecord | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(officeAssignments)
+      .where(
+        and(
+          eq(officeAssignments.tenantId, tenantId),
+          eq(officeAssignments.officeId, officeId),
+          eq(officeAssignments.id, assignmentId),
+        ),
+      )
+      .limit(1);
+
+    const row = rows[0];
+    return row ? this.toOfficeAssignmentRecord(row) : null;
+  }
+
+  async findOfficeAssignmentByOfficeAndMembership(
+    tenantId: TenantId,
+    officeId: OfficeId,
+    membershipId: string,
+    tx?: TransactionContext,
+  ): Promise<OfficeAssignmentRecord | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(officeAssignments)
+      .where(
+        and(
+          eq(officeAssignments.tenantId, tenantId),
+          eq(officeAssignments.officeId, officeId),
+          eq(officeAssignments.membershipId, membershipId),
+        ),
+      )
+      .limit(1);
+
+    const row = rows[0];
+    return row ? this.toOfficeAssignmentRecord(row) : null;
+  }
+
+  async insertOfficeAssignment(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly membershipId: string;
+      readonly roleId: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<OfficeAssignmentRecord> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const now = new Date();
+    const rows = await executor
+      .insert(officeAssignments)
+      .values({
+        id: generateId(),
+        tenantId: input.tenantId,
+        officeId: input.officeId,
+        membershipId: input.membershipId,
+        roleId: input.roleId,
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [
+          officeAssignments.tenantId,
+          officeAssignments.officeId,
+          officeAssignments.membershipId,
+        ],
+        set: {
+          roleId: input.roleId,
+          status: 'active',
+          updatedAt: now,
+        },
+      })
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Failed to insert office assignment');
+    return this.toOfficeAssignmentRecord(row);
+  }
+
+  async updateOfficeAssignment(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly assignmentId: string;
+      readonly roleId?: string;
+      readonly status?: 'active' | 'revoked';
+    },
+    tx?: TransactionContext,
+  ): Promise<OfficeAssignmentRecord> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .update(officeAssignments)
+      .set({
+        ...(input.roleId !== undefined ? { roleId: input.roleId } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(officeAssignments.tenantId, input.tenantId),
+          eq(officeAssignments.officeId, input.officeId),
+          eq(officeAssignments.id, input.assignmentId),
+        ),
+      )
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Office assignment not found');
+    return this.toOfficeAssignmentRecord(row);
+  }
+
+  async findPendingInvitationByEmail(
+    tenantId: TenantId,
+    email: string,
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(tenantInvitations)
+      .where(
+        and(
+          eq(tenantInvitations.tenantId, tenantId),
+          eq(tenantInvitations.email, email),
+          eq(tenantInvitations.status, 'pending'),
+        ),
+      )
+      .limit(1);
+
+    const row = rows[0];
+    return row ? this.toInvitationEntity(row) : null;
+  }
+
+  async findInvitationByTokenHash(
+    tokenHash: string,
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(tenantInvitations)
+      .where(eq(tenantInvitations.tokenHash, tokenHash))
+      .limit(1);
+
+    const row = rows[0];
+    return row ? this.toInvitationEntity(row) : null;
+  }
+
+  async findInvitationById(
+    tenantId: TenantId,
+    invitationId: string,
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity | null> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(tenantInvitations)
+      .where(and(eq(tenantInvitations.tenantId, tenantId), eq(tenantInvitations.id, invitationId)))
+      .limit(1);
+
+    const row = rows[0];
+    return row ? this.toInvitationEntity(row) : null;
+  }
+
+  async listInvitationsByTenant(tenantId: TenantId): Promise<readonly TenantInvitationEntity[]> {
+    const rows = await this.db
+      .select()
+      .from(tenantInvitations)
+      .where(eq(tenantInvitations.tenantId, tenantId))
+      .orderBy(desc(tenantInvitations.createdAt));
+
+    return rows.map((row) => this.toInvitationEntity(row));
+  }
+
+  async insertInvitation(
+    input: {
+      readonly tenantId: TenantId;
+      readonly email: string;
+      readonly roleId: string;
+      readonly officeId: OfficeId | null;
+      readonly officeRoleId: string | null;
+      readonly tokenHash: string;
+      readonly invitedByUserId: UserId | null;
+      readonly invitedByMembershipId: string | null;
+      readonly expiresAt: Date;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const rows = await executor
+      .insert(tenantInvitations)
+      .values({
+        id: generateId(),
+        tenantId: input.tenantId,
+        email: input.email,
+        roleId: input.roleId,
+        officeId: input.officeId,
+        officeRoleId: input.officeRoleId,
+        tokenHash: input.tokenHash,
+        status: 'pending',
+        invitedByUserId: input.invitedByUserId,
+        invitedByMembershipId: input.invitedByMembershipId,
+        expiresAt: input.expiresAt,
+      })
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Failed to insert tenant invitation');
+    return this.toInvitationEntity(row);
+  }
+
+  async markInvitationAccepted(
+    input: {
+      readonly invitationId: string;
+      readonly acceptedByUserId: UserId | null;
+      readonly acceptedByMembershipId: string | null;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const now = new Date();
+    const rows = await executor
+      .update(tenantInvitations)
+      .set({
+        status: 'accepted',
+        acceptedByUserId: input.acceptedByUserId,
+        acceptedByMembershipId: input.acceptedByMembershipId,
+        acceptedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(tenantInvitations.id, input.invitationId))
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Invitation not found');
+    return this.toInvitationEntity(row);
+  }
+
+  async markInvitationRevoked(
+    input: { readonly tenantId: TenantId; readonly invitationId: string },
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity> {
+    const executor = resolveDbExecutor(this.db, tx);
+    const now = new Date();
+    const rows = await executor
+      .update(tenantInvitations)
+      .set({
+        status: 'revoked',
+        revokedAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(tenantInvitations.tenantId, input.tenantId),
+          eq(tenantInvitations.id, input.invitationId),
+        ),
+      )
+      .returning();
+
+    const row = rows[0];
+    if (!row) throw new Error('Invitation not found');
+    return this.toInvitationEntity(row);
+  }
+
   async countAllTenants(): Promise<number> {
     const rows = await this.db.select({ value: count() }).from(tenants);
     return Number(rows[0]?.value ?? 0);
+  }
+
+  async listAllTenantsWithStats(): Promise<readonly PlatformTenantStatsRecord[]> {
+    const [tenantRows, memberCounts, officeCounts] = await Promise.all([
+      this.db.select().from(tenants).orderBy(desc(tenants.createdAt)),
+      this.db
+        .select({
+          tenantId: tenantMemberships.tenantId,
+          total: count(),
+        })
+        .from(tenantMemberships)
+        .where(eq(tenantMemberships.status, 'active'))
+        .groupBy(tenantMemberships.tenantId),
+      this.db
+        .select({
+          tenantId: offices.tenantId,
+          total: count(),
+        })
+        .from(offices)
+        .where(eq(offices.status, 'active'))
+        .groupBy(offices.tenantId),
+    ]);
+
+    const membersMap = new Map(memberCounts.map((row) => [row.tenantId, Number(row.total)]));
+    const officesMap = new Map(officeCounts.map((row) => [row.tenantId, Number(row.total)]));
+
+    return tenantRows.map((row) => ({
+      id: asTenantId(row.id),
+      name: row.name,
+      slug: row.slug,
+      status: row.status,
+      memberCount: membersMap.get(row.id) ?? 0,
+      officeCount: officesMap.get(row.id) ?? 0,
+      createdAt: row.createdAt,
+    }));
   }
 
   private toTenantEntity(row: typeof tenants.$inferSelect): TenantEntity {
@@ -269,6 +1553,56 @@ export class DrizzleTenancyRepository
       name: row.name,
       slug: row.slug,
       status: row.status,
+      createdAt: row.createdAt,
+    };
+  }
+
+  private toMembershipRecord(row: typeof tenantMemberships.$inferSelect): TenantMembershipRecord {
+    return {
+      id: row.id,
+      tenantId: asTenantId(row.tenantId),
+      userId: row.userId ? asUserId(row.userId) : null,
+      email: row.email,
+      name: row.name,
+      passwordHash: row.passwordHash,
+      emailVerifiedAt: row.emailVerifiedAt,
+      roleId: row.roleId,
+      status: row.status,
+      createdAt: row.createdAt,
+    };
+  }
+
+  private toOfficeAssignmentRecord(
+    row: typeof officeAssignments.$inferSelect,
+  ): OfficeAssignmentRecord {
+    return {
+      id: row.id,
+      tenantId: asTenantId(row.tenantId),
+      officeId: asOfficeId(row.officeId),
+      membershipId: row.membershipId,
+      roleId: row.roleId,
+      status: row.status,
+      createdAt: row.createdAt,
+    };
+  }
+
+  private toInvitationEntity(row: typeof tenantInvitations.$inferSelect): TenantInvitationEntity {
+    return {
+      id: row.id,
+      tenantId: asTenantId(row.tenantId),
+      email: row.email,
+      roleId: row.roleId,
+      officeId: row.officeId ? asOfficeId(row.officeId) : null,
+      officeRoleId: row.officeRoleId,
+      tokenHash: row.tokenHash,
+      status: row.status,
+      invitedByUserId: row.invitedByUserId ? asUserId(row.invitedByUserId) : null,
+      invitedByMembershipId: row.invitedByMembershipId ?? null,
+      acceptedByUserId: row.acceptedByUserId ? asUserId(row.acceptedByUserId) : null,
+      acceptedByMembershipId: row.acceptedByMembershipId ?? null,
+      expiresAt: row.expiresAt,
+      acceptedAt: row.acceptedAt,
+      revokedAt: row.revokedAt,
       createdAt: row.createdAt,
     };
   }

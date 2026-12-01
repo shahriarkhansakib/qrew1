@@ -15,17 +15,44 @@ export function asOfficeId(value: string): OfficeId {
 export const PERMISSIONS = {
   PLATFORM_STATUS_READ: 'platform:status:read',
   PLATFORM_ADMINS_MANAGE: 'platform:admins:manage',
+  PLATFORM_TENANTS_READ: 'platform:tenants:read',
+  PLATFORM_TENANTS_MANAGE: 'platform:tenants:manage',
   TENANT_READ: 'tenant:read',
   TENANT_MANAGE: 'tenant:manage',
+  TENANT_MEMBER_READ: 'tenant.member.read',
+  TENANT_MEMBER_INVITE: 'tenant.member.invite',
+  TENANT_MEMBER_REVOKE_INVITE: 'tenant.member.revoke_invite',
+  TENANT_MEMBER_ASSIGN_ROLE: 'tenant.member.assign_role',
+  TENANT_MEMBER_REMOVE: 'tenant.member.remove',
+  TENANT_ROLE_READ: 'tenant.role.read',
+  TENANT_ROLE_CREATE: 'tenant.role.create',
+  TENANT_ROLE_UPDATE: 'tenant.role.update',
+  TENANT_ROLE_DELETE: 'tenant.role.delete',
+  TENANT_ROLE_GRANT_PERMISSION: 'tenant.role.grant_permission',
+  TENANT_ROLE_REVOKE_PERMISSION: 'tenant.role.revoke_permission',
+  TENANT_OWNER_TRANSFER: 'tenant.owner.transfer',
   OFFICE_CREATE: 'office:create',
   OFFICE_LIST: 'office:list',
   OFFICE_READ: 'office:read',
   OFFICE_MANAGE: 'office:manage',
+  OFFICE_MEMBER_READ: 'office.member.read',
+  OFFICE_MEMBER_ADD: 'office.member.add',
+  OFFICE_MEMBER_UPDATE: 'office.member.update',
+  OFFICE_MEMBER_REMOVE: 'office.member.remove',
+  OFFICE_MEMBER_ASSIGN_ROLE: 'office.member.assign_role',
+  OFFICE_ROLE_READ: 'office.role.read',
+  OFFICE_ROLE_CREATE: 'office.role.create',
+  OFFICE_ROLE_UPDATE: 'office.role.update',
+  OFFICE_ROLE_DELETE: 'office.role.delete',
+  OFFICE_ROLE_GRANT_PERMISSION: 'office.role.grant_permission',
+  OFFICE_ROLE_REVOKE_PERMISSION: 'office.role.revoke_permission',
+  SHARED_AUDIT_READ: 'shared.audit.event.read',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
 export type PrincipalType = 'admin' | 'user';
+export type EntryScope = 'platform' | 'tenant' | 'office';
 export type PlatformRoleKey = 'super_admin' | 'platform_admin';
 
 export interface AccessContext {
@@ -33,6 +60,10 @@ export interface AccessContext {
   readonly platformRoleKey: PlatformRoleKey | null;
   readonly requirePlatformMfa: boolean;
   readonly mfaRequired: boolean;
+  readonly entryScope: EntryScope;
+  readonly defaultTenantId: TenantId | null;
+  readonly defaultOfficeId: OfficeId | null;
+  readonly defaultRedirectPath: string;
 }
 export type SystemTenantRoleKey =
   | 'tenant_owner'
@@ -40,9 +71,29 @@ export type SystemTenantRoleKey =
   | 'office_manager'
   | 'office_member';
 
+export const SYSTEM_ROLE_KEYS: ReadonlySet<string> = new Set([
+  'super_admin',
+  'platform_admin',
+  'tenant_owner',
+  'tenant_admin',
+  'office_manager',
+  'office_member',
+]);
+
 export const PLATFORM_ROLE_PERMISSIONS: Readonly<Record<PlatformRoleKey, readonly Permission[]>> = {
-  super_admin: [PERMISSIONS.PLATFORM_STATUS_READ, PERMISSIONS.PLATFORM_ADMINS_MANAGE],
-  platform_admin: [PERMISSIONS.PLATFORM_STATUS_READ],
+  super_admin: [
+    PERMISSIONS.PLATFORM_STATUS_READ,
+    PERMISSIONS.PLATFORM_ADMINS_MANAGE,
+    PERMISSIONS.PLATFORM_TENANTS_READ,
+    PERMISSIONS.PLATFORM_TENANTS_MANAGE,
+    PERMISSIONS.SHARED_AUDIT_READ,
+  ],
+  platform_admin: [
+    PERMISSIONS.PLATFORM_STATUS_READ,
+    PERMISSIONS.PLATFORM_TENANTS_READ,
+    PERMISSIONS.PLATFORM_TENANTS_MANAGE,
+    PERMISSIONS.SHARED_AUDIT_READ,
+  ],
 };
 
 export const SYSTEM_ROLE_DEFINITIONS: Readonly<
@@ -61,10 +112,34 @@ export const SYSTEM_ROLE_DEFINITIONS: Readonly<
     permissions: [
       PERMISSIONS.TENANT_READ,
       PERMISSIONS.TENANT_MANAGE,
+      PERMISSIONS.TENANT_MEMBER_READ,
+      PERMISSIONS.TENANT_MEMBER_INVITE,
+      PERMISSIONS.TENANT_MEMBER_REVOKE_INVITE,
+      PERMISSIONS.TENANT_MEMBER_ASSIGN_ROLE,
+      PERMISSIONS.TENANT_MEMBER_REMOVE,
+      PERMISSIONS.TENANT_ROLE_READ,
+      PERMISSIONS.TENANT_ROLE_CREATE,
+      PERMISSIONS.TENANT_ROLE_UPDATE,
+      PERMISSIONS.TENANT_ROLE_DELETE,
+      PERMISSIONS.TENANT_ROLE_GRANT_PERMISSION,
+      PERMISSIONS.TENANT_ROLE_REVOKE_PERMISSION,
+      PERMISSIONS.TENANT_OWNER_TRANSFER,
       PERMISSIONS.OFFICE_CREATE,
       PERMISSIONS.OFFICE_LIST,
       PERMISSIONS.OFFICE_READ,
       PERMISSIONS.OFFICE_MANAGE,
+      PERMISSIONS.OFFICE_MEMBER_READ,
+      PERMISSIONS.OFFICE_MEMBER_ADD,
+      PERMISSIONS.OFFICE_MEMBER_UPDATE,
+      PERMISSIONS.OFFICE_MEMBER_REMOVE,
+      PERMISSIONS.OFFICE_MEMBER_ASSIGN_ROLE,
+      PERMISSIONS.OFFICE_ROLE_READ,
+      PERMISSIONS.OFFICE_ROLE_CREATE,
+      PERMISSIONS.OFFICE_ROLE_UPDATE,
+      PERMISSIONS.OFFICE_ROLE_DELETE,
+      PERMISSIONS.OFFICE_ROLE_GRANT_PERMISSION,
+      PERMISSIONS.OFFICE_ROLE_REVOKE_PERMISSION,
+      PERMISSIONS.SHARED_AUDIT_READ,
     ],
   },
   tenant_admin: {
@@ -72,21 +147,54 @@ export const SYSTEM_ROLE_DEFINITIONS: Readonly<
     name: 'Tenant Administrator',
     permissions: [
       PERMISSIONS.TENANT_READ,
+      PERMISSIONS.TENANT_MEMBER_READ,
+      PERMISSIONS.TENANT_MEMBER_INVITE,
+      PERMISSIONS.TENANT_MEMBER_REVOKE_INVITE,
+      PERMISSIONS.TENANT_MEMBER_ASSIGN_ROLE,
+      PERMISSIONS.TENANT_MEMBER_REMOVE,
+      PERMISSIONS.TENANT_ROLE_READ,
+      PERMISSIONS.TENANT_ROLE_CREATE,
+      PERMISSIONS.TENANT_ROLE_UPDATE,
+      PERMISSIONS.TENANT_ROLE_DELETE,
+      PERMISSIONS.TENANT_ROLE_GRANT_PERMISSION,
+      PERMISSIONS.TENANT_ROLE_REVOKE_PERMISSION,
       PERMISSIONS.OFFICE_CREATE,
       PERMISSIONS.OFFICE_LIST,
       PERMISSIONS.OFFICE_READ,
       PERMISSIONS.OFFICE_MANAGE,
+      PERMISSIONS.OFFICE_MEMBER_READ,
+      PERMISSIONS.OFFICE_MEMBER_ADD,
+      PERMISSIONS.OFFICE_MEMBER_UPDATE,
+      PERMISSIONS.OFFICE_MEMBER_REMOVE,
+      PERMISSIONS.OFFICE_MEMBER_ASSIGN_ROLE,
+      PERMISSIONS.OFFICE_ROLE_READ,
+      PERMISSIONS.OFFICE_ROLE_CREATE,
+      PERMISSIONS.OFFICE_ROLE_UPDATE,
+      PERMISSIONS.OFFICE_ROLE_DELETE,
+      PERMISSIONS.OFFICE_ROLE_GRANT_PERMISSION,
+      PERMISSIONS.OFFICE_ROLE_REVOKE_PERMISSION,
+      PERMISSIONS.SHARED_AUDIT_READ,
     ],
   },
   office_manager: {
     scopeType: 'office',
     name: 'Office Manager',
-    permissions: [PERMISSIONS.OFFICE_READ, PERMISSIONS.OFFICE_MANAGE],
+    permissions: [
+      PERMISSIONS.OFFICE_READ,
+      PERMISSIONS.OFFICE_MANAGE,
+      PERMISSIONS.OFFICE_MEMBER_READ,
+      PERMISSIONS.OFFICE_MEMBER_ADD,
+      PERMISSIONS.OFFICE_MEMBER_UPDATE,
+      PERMISSIONS.OFFICE_MEMBER_REMOVE,
+      PERMISSIONS.OFFICE_MEMBER_ASSIGN_ROLE,
+      PERMISSIONS.OFFICE_ROLE_READ,
+      PERMISSIONS.SHARED_AUDIT_READ,
+    ],
   },
   office_member: {
     scopeType: 'office',
     name: 'Office Member',
-    permissions: [PERMISSIONS.OFFICE_READ],
+    permissions: [PERMISSIONS.OFFICE_READ, PERMISSIONS.OFFICE_MEMBER_READ],
   },
 };
 
@@ -95,12 +203,40 @@ export type ResourceScope =
   | { readonly kind: 'tenant'; readonly tenantId: TenantId }
   | { readonly kind: 'office'; readonly tenantId: TenantId; readonly officeId: OfficeId };
 
+export interface TenantMemberActorIdentity {
+  readonly membershipId: string;
+  readonly tenantId: TenantId;
+  readonly email: string;
+  readonly name: string;
+}
+
+export type ActorPrincipal =
+  | {
+      readonly kind: 'universal_user';
+      readonly identity: AuthenticatedIdentity;
+    }
+  | {
+      readonly kind: 'tenant_member';
+      readonly member: TenantMemberActorIdentity;
+    };
+
+export interface ActorSessionResolverPort {
+  resolveActorForTenant(headers: Headers, tenantId: TenantId): Promise<ActorPrincipal | null>;
+  requireActorForTenant(headers: Headers, tenantId: TenantId): Promise<ActorPrincipal>;
+  resolveAnyActor(headers: Headers): Promise<ActorPrincipal | null>;
+  requireAnyActor(headers: Headers): Promise<ActorPrincipal>;
+}
+
 /**
  * Proof token returned ONLY after AuthorizationEngine evaluates live DB state
  * for the target scope and operation. Never carries a cached permission set.
  */
 export interface AuthorizationDecision<TScope extends ResourceScope = ResourceScope> {
-  readonly actorUserId: UserId;
+  readonly actorKind: 'universal_user' | 'tenant_member';
+  readonly actorUserId: TScope extends { readonly kind: 'platform' } ? UserId : UserId | null;
+  readonly actorMembershipId: string | null;
+  readonly actorEmail: string;
+  readonly actorName: string;
   readonly scope: TScope;
   readonly verifiedPermission: Permission;
   readonly roleKey: string;
@@ -108,11 +244,21 @@ export interface AuthorizationDecision<TScope extends ResourceScope = ResourceSc
 }
 
 export interface AuthorizationEnginePort {
-  authorize<TScope extends ResourceScope>(input: {
-    readonly identity: AuthenticatedIdentity;
-    readonly scope: TScope;
-    readonly permission: Permission;
-  }): Promise<AuthorizationDecision<TScope>>;
+  authorize<TScope extends ResourceScope>(
+    input:
+      | {
+          readonly identity: AuthenticatedIdentity;
+          readonly actor?: never;
+          readonly scope: TScope;
+          readonly permission: Permission;
+        }
+      | {
+          readonly actor: ActorPrincipal;
+          readonly identity?: never;
+          readonly scope: TScope;
+          readonly permission: Permission;
+        },
+  ): Promise<AuthorizationDecision<TScope>>;
   resolveAccessContext(identity: AuthenticatedIdentity): Promise<AccessContext>;
   isPlatformMfaRequired(): Promise<boolean>;
   assertCustomerPrincipal(identity: AuthenticatedIdentity): Promise<void>;
@@ -121,12 +267,23 @@ export interface AuthorizationEnginePort {
 export interface ActiveTenantMembershipRecord {
   readonly membershipId: string;
   readonly roleId: string;
+  readonly additionalRoleIds?: readonly string[];
 }
 
 export interface ActiveOfficeAccessRecord {
   readonly membershipId: string;
   readonly tenantRoleId: string;
+  readonly tenantAdditionalRoleIds?: readonly string[];
   readonly officeRoleId: string | null;
+  readonly officeAdditionalRoleIds?: readonly string[];
+}
+
+export interface UserScopeBinding {
+  readonly tenantId: TenantId;
+  readonly membershipId: string;
+  readonly tenantRoleId: string;
+  readonly tenantAdditionalRoleIds?: readonly string[];
+  readonly activeOfficeIds: readonly OfficeId[];
 }
 
 /**
@@ -138,11 +295,34 @@ export interface TenantScopeMembershipLookupPort {
     userId: UserId,
     tenantId: TenantId,
   ): Promise<ActiveTenantMembershipRecord | null>;
+  findActiveTenantMembershipById(
+    membershipId: string,
+    tenantId: TenantId,
+  ): Promise<ActiveTenantMembershipRecord | null>;
   findActiveOfficeAccess(
     userId: UserId,
     tenantId: TenantId,
     officeId: OfficeId,
   ): Promise<ActiveOfficeAccessRecord | null>;
+  findActiveOfficeAccessByMembership(
+    membershipId: string,
+    tenantId: TenantId,
+    officeId: OfficeId,
+  ): Promise<ActiveOfficeAccessRecord | null>;
+  listUserScopeBindings(userId: UserId): Promise<readonly UserScopeBinding[]>;
+}
+
+/**
+ * Outbound port implemented by modules/tenancy to validate office existence
+ * and active role usage before creating/deleting custom roles.
+ */
+export interface RoleTenantContextPort {
+  officeExistsInTenant(
+    tenantId: TenantId,
+    officeId: OfficeId,
+    tx?: TransactionContext,
+  ): Promise<boolean>;
+  isRoleInUse(roleId: string, tx?: TransactionContext): Promise<boolean>;
 }
 
 export interface PlatformAssignmentRecord {
@@ -158,10 +338,96 @@ export interface PlatformSecuritySettingsRecord {
   readonly updatedAt: Date;
 }
 
+export interface PermissionCatalogRecord {
+  readonly id: string;
+  readonly catalogCode: string;
+  readonly key: string;
+  readonly scopeType: 'platform' | 'tenant' | 'office' | 'shared';
+  readonly moduleKey: string;
+  readonly description: string;
+  readonly isActive: boolean;
+}
+
+export interface RoleWithPermissionsRecord {
+  readonly id: string;
+  readonly tenantId: TenantId | null;
+  readonly officeId: OfficeId | null;
+  readonly scopeType: 'platform' | 'tenant' | 'office';
+  readonly key: string;
+  readonly name: string;
+  readonly isSystem: boolean;
+  readonly permissions: readonly string[];
+  readonly createdAt: Date;
+}
+
+export interface AuditLogRecord {
+  readonly id: string;
+  readonly actorUserId: UserId | null;
+  readonly tenantId: TenantId | null;
+  readonly officeId: OfficeId | null;
+  readonly scopeType: 'authn' | 'platform' | 'tenant' | 'office';
+  readonly action: string;
+  readonly targetType: string;
+  readonly targetId: string;
+  readonly metadata: Record<string, unknown>;
+  readonly createdAt: Date;
+}
+
 export interface AuthzRepositoryPort {
   findRoleWithPermissions(
     roleId: string,
   ): Promise<{ readonly key: string; readonly permissions: readonly string[] } | null>;
+  findRolesWithPermissionsByIds(
+    roleIds: readonly string[],
+  ): Promise<
+    ReadonlyMap<string, { readonly key: string; readonly permissions: readonly string[] }>
+  >;
+  findRoleById(roleId: string, tx?: TransactionContext): Promise<RoleWithPermissionsRecord | null>;
+  findRoleByScopeKey(
+    input: {
+      readonly tenantId: TenantId | null;
+      readonly officeId: OfficeId | null;
+      readonly scopeType: 'platform' | 'tenant' | 'office';
+      readonly key: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<RoleWithPermissionsRecord | null>;
+  listRolesForTenant(
+    tenantId: TenantId,
+    officeId?: OfficeId,
+  ): Promise<readonly RoleWithPermissionsRecord[]>;
+  listRolesForOffice(
+    tenantId: TenantId,
+    officeId: OfficeId,
+  ): Promise<readonly RoleWithPermissionsRecord[]>;
+  insertCustomRole(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId | null;
+      readonly scopeType: 'tenant' | 'office';
+      readonly key: string;
+      readonly name: string;
+      readonly permissions: readonly string[];
+    },
+    tx?: TransactionContext,
+  ): Promise<RoleWithPermissionsRecord>;
+  updateCustomRole(
+    input: {
+      readonly roleId: string;
+      readonly name?: string;
+      readonly permissions?: readonly string[];
+    },
+    tx?: TransactionContext,
+  ): Promise<RoleWithPermissionsRecord>;
+  deleteCustomRole(roleId: string, tx?: TransactionContext): Promise<void>;
+  listPermissionCatalog(): Promise<readonly PermissionCatalogRecord[]>;
+  listAuditLogs(input: {
+    readonly tenantId?: TenantId;
+    readonly officeId?: OfficeId;
+    readonly scopeType?: 'authn' | 'platform' | 'tenant' | 'office';
+    readonly action?: string;
+    readonly limit?: number;
+  }): Promise<readonly AuditLogRecord[]>;
   findRoleKeysByIds(roleIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
   ensureSystemRolesSeeded(
     tx?: TransactionContext,
@@ -174,6 +440,10 @@ export interface AuthzRepositoryPort {
     userId: UserId,
     tx?: TransactionContext,
   ): Promise<PlatformAssignmentRecord | null>;
+  findPlatformAssignmentById(
+    assignmentId: string,
+    tx?: TransactionContext,
+  ): Promise<PlatformAssignmentRecord | null>;
   findActiveSuperAdmin(tx?: TransactionContext): Promise<PlatformAssignmentRecord | null>;
   listPlatformAssignments(): Promise<readonly PlatformAssignmentRecord[]>;
   insertPlatformAssignment(
@@ -181,6 +451,13 @@ export interface AuthzRepositoryPort {
       readonly userId: UserId;
       readonly roleKey: PlatformRoleKey;
       readonly grantedByUserId: UserId | null;
+    },
+    tx?: TransactionContext,
+  ): Promise<PlatformAssignmentRecord>;
+  updatePlatformAssignmentStatus(
+    input: {
+      readonly assignmentId: string;
+      readonly status: 'active' | 'revoked';
     },
     tx?: TransactionContext,
   ): Promise<PlatformAssignmentRecord>;

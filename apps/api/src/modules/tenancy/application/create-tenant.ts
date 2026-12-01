@@ -1,9 +1,24 @@
 import type { AuditLogPort } from '../../../shared/audit.js';
-import { ConflictError, ForbiddenError } from '../../../shared/errors.js';
+import { ConflictError, ForbiddenError, ValidationError } from '../../../shared/errors.js';
 import type { UnitOfWorkPort } from '../../../shared/unit-of-work.js';
 import type { AuthenticatedIdentity } from '../../authn/index.js';
 import type { AuthzRepositoryPort } from '../../authz/index.js';
 import type { TenancyRepositoryPort, TenantWithRole } from '../domain/tenancy.js';
+
+const RESERVED_TENANT_SLUGS = new Set([
+  'www',
+  'api',
+  'app',
+  'admin',
+  'auth',
+  'login',
+  'register',
+  'dashboard',
+  'invitations',
+  'mail',
+  'smtp',
+  't',
+]);
 
 export class CreateTenantUseCase {
   constructor(
@@ -36,6 +51,9 @@ export class CreateTenantUseCase {
     }
 
     const normalizedSlug = input.slug.trim().toLowerCase();
+    if (RESERVED_TENANT_SLUGS.has(normalizedSlug)) {
+      throw new ValidationError(`Tenant slug '${normalizedSlug}' is reserved`);
+    }
     const trimmedName = input.name.trim();
 
     return this.unitOfWork.execute(async (tx) => {
@@ -57,6 +75,10 @@ export class CreateTenantUseCase {
         {
           tenantId: tenant.id,
           userId: input.identity.userId,
+          email: input.identity.email,
+          name: input.identity.name,
+          passwordHash: null,
+          emailVerifiedAt: new Date(),
           roleId: systemRoles.tenant_owner,
           status: 'active',
         },

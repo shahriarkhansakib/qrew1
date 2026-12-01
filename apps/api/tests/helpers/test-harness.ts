@@ -40,7 +40,10 @@ export async function createTestHarness(
     emailSpy.clear();
     await container.db.execute(
       sql`TRUNCATE TABLE
+        "tenant_member_password_resets",
+        "tenant_member_sessions",
         "office_assignments",
+        "tenant_invitations",
         "offices",
         "tenant_memberships",
         "tenants",
@@ -48,6 +51,7 @@ export async function createTestHarness(
         "platform_role_assignments",
         "role_permissions",
         "roles",
+        "permissions",
         "audit_logs",
         "two_factor",
         "verification",
