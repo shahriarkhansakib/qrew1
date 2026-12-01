@@ -55,6 +55,7 @@ export function createBetterAuth(deps: CreateBetterAuthDeps) {
       cookiePrefix: 'qrew',
       useSecureCookies: env.NODE_ENV === 'production',
       disableOriginCheck: false,
+      disableCSRFCheck: false,
       database: {
         generateId: () => generateId(),
       },
@@ -62,6 +63,15 @@ export function createBetterAuth(deps: CreateBetterAuthDeps) {
     session: {
       cookieCache: {
         enabled: false,
+      },
+    },
+    account: {
+      encryptOAuthTokens: true,
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ['google'],
+        allowDifferentEmails: false,
+        requireLocalEmailVerified: true,
       },
     },
     emailAndPassword: {
@@ -98,6 +108,16 @@ export function createBetterAuth(deps: CreateBetterAuthDeps) {
     rateLimit: {
       enabled: deps.enableRateLimit ?? env.NODE_ENV === 'production',
       storage: 'database',
+      window: 60,
+      max: 60,
+      customRules: {
+        '/sign-in/*': { window: 60, max: 10 },
+        '/sign-up/*': { window: 60, max: 5 },
+        '/request-password-reset': { window: 60, max: 3 },
+        '/reset-password': { window: 60, max: 5 },
+        '/send-verification-email': { window: 60, max: 3 },
+        '/two-factor/*': { window: 60, max: 10 },
+      },
     },
     logger: {
       disabled: env.NODE_ENV === 'test',
@@ -114,6 +134,12 @@ export function createBetterAuth(deps: CreateBetterAuthDeps) {
     plugins: [
       twoFactor({
         issuer: 'Qrew',
+        allowPasswordless: true,
+        accountLockout: {
+          enabled: true,
+          maxFailedAttempts: 10,
+          durationSeconds: 900,
+        },
       }),
     ],
   });

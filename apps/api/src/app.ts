@@ -7,7 +7,7 @@ import { requestId } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
 import { ZodError } from 'zod';
 import type { AppContainer } from './composition/container.js';
-import { createAuthRouter } from './modules/authn/index.js';
+import { createAuthRouter, createCsrfOriginMiddleware } from './modules/authn/index.js';
 import {
   type AuthzEnvVariables,
   createAccessContextRouter,
@@ -65,6 +65,11 @@ export function createApp(container: AppContainer): OpenAPIHono<{ Variables: Aut
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       credentials: true,
     }),
+  );
+
+  app.use(
+    '/api/v1/*',
+    createCsrfOriginMiddleware([container.env.WEB_PUBLIC_ORIGIN, container.env.API_INTERNAL_URL]),
   );
 
   app.use('*', async (c, next) => {

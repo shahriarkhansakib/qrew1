@@ -6,11 +6,13 @@ import {
   ArrowUpRight,
   Building2,
   Globe2,
+  KeyRound,
   LayoutDashboard,
   Plus,
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, type MouseEvent, useState } from 'react';
 import { AppShell, type AppShellNavItem } from '@/components/ui/app-shell';
@@ -296,7 +298,26 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
           <span className="rounded-[4px] border border-[#bfdbfe] bg-[#eff6ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8] dark:border-[rgba(37,99,235,0.4)] dark:bg-[rgba(37,99,235,0.2)] dark:text-[#93c5fd]">
             Universal Account
           </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span>· 2FA:</span>
+            <span
+              data-testid="dashboard-mfa-status"
+              className="rounded-[4px] border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--qrew-text)]"
+            >
+              {initialUser.mfaEnabled ? 'Enabled' : 'Off'}
+            </span>
+          </span>
         </div>
+      }
+      headerActions={
+        <Link
+          href="/settings/security"
+          data-testid="account-security-link"
+          className="qrew-btn-secondary"
+        >
+          <KeyRound className="h-4 w-4" aria-hidden="true" />
+          <span>Account &amp; Security</span>
+        </Link>
       }
       navItems={navItems}
       onSignOut={handleSignOut}

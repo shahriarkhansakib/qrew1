@@ -3,12 +3,13 @@
 import type { AccessContextDto, EntryScope } from '@qrew/contracts';
 import { Building2, KeyRound, MapPin, Shield, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import { AuthShell } from '@/components/ui/auth-shell';
 import { AlertBanner } from '@/components/ui/toast-banner';
 import { authClient } from '@/lib/auth-client';
+import { formatAuthErrorMessage, formatOAuthError } from '@/lib/auth-helpers';
 
 type SigningLayer = 'auto' | EntryScope;
 
@@ -185,6 +186,12 @@ function isDemoEmail(value: string): boolean {
 
 export function LoginForm({ showDemoCredentials }: LoginFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialOAuthError = formatOAuthError(
+    searchParams.get('error'),
+    searchParams.get('error_description'),
+  );
+
   const [signingLayer, setSigningLayer] = useState<SigningLayer>('auto');
   const [demoScopeFilter, setDemoScopeFilter] = useState<SigningLayer>('auto');
   const [email, setEmail] = useState('');
@@ -193,7 +200,11 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
   const [useBackupCode, setUseBackupCode] = useState(false);
   const [mfaCode, setMfaCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(initialOAuthError);
 
   async function redirectAfterAuth(layerToEnforce: SigningLayer) {
     let target = '/dashboard';
@@ -230,15 +241,24 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
   ) {
     setSubmitting(true);
     setErrorMessage(null);
+    setUnverifiedEmail(null);
+    setResendSuccess(false);
 
+    const normalizedEmail = targetEmail.trim();
     try {
       const result = await authClient.signIn.email({
-        email: targetEmail.trim(),
+        email: normalizedEmail,
         password: targetPassword,
       });
 
       if (result.error) {
-        const baseMsg = result.error.message ?? 'Invalid email or password';
+        if (result.error.code === 'EMAIL_NOT_VERIFIED' || result.error.status === 403) {
+          setUnverifiedEmail(normalizedEmail.toLowerCase());
+          setErrorMessage('Please verify your email address before signing in.');
+          return;
+        }
+
+        const baseMsg = formatAuthErrorMessage(result.error, 'Invalid email or password');
         if (showDemoCredentials && isDemoEmail(targetEmail)) {
           setErrorMessage(
             `${baseMsg}. Run "pnpm db:seed:demo" once to provision the local demo accounts.`,
@@ -264,6 +284,33 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
       setErrorMessage('Network error while signing in');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (!unverifiedEmail) return;
+    setResendingVerification(true);
+    setErrorMessage(null);
+    setResendSuccess(false);
+
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email: unverifiedEmail,
+        callbackURL: '/dashboard',
+      });
+
+      if (result.error) {
+        setErrorMessage(
+          formatAuthErrorMessage(result.error, 'Unable to resend verification email'),
+        );
+        return;
+      }
+
+      setResendSuccess(true);
+    } catch {
+      setErrorMessage('Network error while resending verification email');
+    } finally {
+      setResendingVerification(false);
     }
   }
 
@@ -319,7 +366,7 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
         : await authClient.twoFactor.verifyTotp({ code: trimmedCode });
 
       if (result.error) {
-        setErrorMessage(result.error.message ?? 'Invalid verification code');
+        setErrorMessage(formatAuthErrorMessage(result.error, 'Invalid verification code'));
         return;
       }
 
@@ -333,13 +380,23 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
 
   async function handleGoogleSignIn() {
     setErrorMessage(null);
-    const result = await authClient.signIn.social({
-      provider: 'google',
-      callbackURL: '/auth/landing',
-    });
+    setUnverifiedEmail(null);
+    setGoogleSubmitting(true);
 
-    if (result.error) {
-      setErrorMessage(result.error.message ?? 'Unable to start Google sign-in');
+    try {
+      const result = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: '/auth/landing',
+        errorCallbackURL: '/login',
+      });
+
+      if (result.error) {
+        setErrorMessage(formatAuthErrorMessage(result.error, 'Unable to start Google sign-in'));
+      }
+    } catch {
+      setErrorMessage('Network error while starting Google sign-in');
+    } finally {
+      setGoogleSubmitting(false);
     }
   }
 
@@ -359,12 +416,33 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
       asideCopy="Qrew verifies your identity first, then resolves live Platform, Tenant, or Office authorization from PostgreSQL to route you directly into your active operational layer."
     >
       {errorMessage ? (
-        <div className="mb-4">
+        <div className="mb-4 space-y-2.5">
           <AlertBanner
             tone="error"
             testId="login-error"
             message={errorMessage}
             onDismiss={() => setErrorMessage(null)}
+          />
+          {unverifiedEmail ? (
+            <button
+              type="button"
+              className="qrew-btn-secondary w-full"
+              data-testid="login-resend-verification-btn"
+              disabled={resendingVerification}
+              onClick={handleResendVerification}
+            >
+              {resendingVerification ? 'Sending...' : 'Resend verification email'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {resendSuccess ? (
+        <div className="mb-4">
+          <AlertBanner
+            tone="success"
+            testId="login-resend-verification-success"
+            message={`A new verification link has been sent to ${unverifiedEmail}.`}
           />
         </div>
       ) : null}
@@ -476,9 +554,18 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="login-password" className="qrew-label">
-                Password
-              </label>
+              <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor="login-password" className="qrew-label">
+                  Password
+                </label>
+                <Link
+                  href="/forgot-password"
+                  data-testid="forgot-password-link"
+                  className="text-xs font-medium text-[var(--panel-accent)] hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <PasswordInput
                 id="login-password"
                 name="password"
@@ -489,7 +576,11 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
               />
             </div>
 
-            <button type="submit" className="qrew-btn-primary w-full" disabled={submitting}>
+            <button
+              type="submit"
+              className="qrew-btn-primary w-full"
+              disabled={submitting || googleSubmitting}
+            >
               {submitting ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
@@ -634,25 +725,43 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
             </div>
           </div>
 
-          <button type="button" className="qrew-btn-secondary w-full" onClick={handleGoogleSignIn}>
+          <button
+            type="button"
+            className="qrew-btn-secondary w-full"
+            data-testid="google-signin-btn"
+            disabled={submitting || googleSubmitting}
+            onClick={handleGoogleSignIn}
+          >
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="currentColor"
                 d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81Z"
               />
             </svg>
-            <span>Continue with Google</span>
+            <span>{googleSubmitting ? 'Redirecting to Google...' : 'Continue with Google'}</span>
           </button>
 
-          <p className="text-center text-sm text-[var(--qrew-muted)]">
-            New to Qrew?{' '}
-            <Link
-              href="/register"
-              className="font-semibold text-[var(--panel-accent)] hover:underline"
-            >
-              Create an account
-            </Link>
-          </p>
+          <div className="space-y-1 text-center text-sm text-[var(--qrew-muted)]">
+            <p>
+              New to Qrew?{' '}
+              <Link
+                href="/register"
+                className="font-semibold text-[var(--panel-accent)] hover:underline"
+              >
+                Create an account
+              </Link>
+            </p>
+            <p className="text-xs">
+              Need a verification link?{' '}
+              <Link
+                href="/verify-email"
+                data-testid="resend-verification-link"
+                className="font-semibold text-[var(--panel-accent)] hover:underline"
+              >
+                Resend verification email
+              </Link>
+            </p>
+          </div>
           <p className="text-center text-xs text-[var(--qrew-muted)]">
             Invited team members sign in via their organization sub-platform URL (
             <code className="font-mono">/t/&lt;slug&gt;/login</code>).

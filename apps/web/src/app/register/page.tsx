@@ -7,12 +7,15 @@ import { PasswordInput } from '@/components/password-input';
 import { AuthShell } from '@/components/ui/auth-shell';
 import { AlertBanner } from '@/components/ui/toast-banner';
 import { authClient } from '@/lib/auth-client';
+import { formatAuthErrorMessage } from '@/lib/auth-helpers';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
@@ -30,15 +33,43 @@ export default function RegisterPage() {
       });
 
       if (result.error) {
-        setErrorMessage(result.error.message ?? 'Unable to create account');
+        setErrorMessage(formatAuthErrorMessage(result.error, 'Unable to create account'));
         return;
       }
 
       setRegisteredEmail(email.trim().toLowerCase());
+      setResendSuccess(false);
     } catch {
       setErrorMessage('Network error while creating your account');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (!registeredEmail) return;
+    setResending(true);
+    setErrorMessage(null);
+    setResendSuccess(false);
+
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email: registeredEmail,
+        callbackURL: '/dashboard',
+      });
+
+      if (result.error) {
+        setErrorMessage(
+          formatAuthErrorMessage(result.error, 'Unable to resend verification email'),
+        );
+        return;
+      }
+
+      setResendSuccess(true);
+    } catch {
+      setErrorMessage('Network error while resending verification email');
+    } finally {
+      setResending(false);
     }
   }
 
@@ -61,8 +92,11 @@ export default function RegisterPage() {
       ) : null}
 
       {registeredEmail ? (
-        <div data-testid="register-success" className="space-y-4">
-          <div className="rounded-lg border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-4 text-sm text-[var(--qrew-text)]">
+        <div className="space-y-4">
+          <div
+            data-testid="register-success"
+            className="rounded-lg border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-4 text-sm text-[var(--qrew-text)]"
+          >
             <div className="flex items-start gap-3">
               <MailCheck
                 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-success)]"
@@ -77,6 +111,26 @@ export default function RegisterPage() {
                 </p>
               </div>
             </div>
+          </div>
+
+          {resendSuccess ? (
+            <AlertBanner
+              tone="success"
+              testId="resend-verification-success"
+              message={`A fresh verification link has been sent to ${registeredEmail}.`}
+            />
+          ) : null}
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="qrew-btn-secondary"
+              data-testid="resend-verification-btn"
+              disabled={resending}
+              onClick={handleResendVerification}
+            >
+              {resending ? 'Sending...' : 'Resend verification email'}
+            </button>
           </div>
         </div>
       ) : (
