@@ -46,7 +46,9 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'pnpm --filter @qrew/api dev',
+      command: process.env.CI
+        ? 'pnpm --filter @qrew/api exec tsx src/server.ts'
+        : 'pnpm --filter @qrew/api dev',
       cwd: ROOT_DIR,
       url: `${apiUrl}/api/health`,
       env: webServerEnv,

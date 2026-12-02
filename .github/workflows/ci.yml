@@ -91,5 +91,8 @@ jobs:
       - name: Install Playwright Chromium browser
         run: pnpm --filter @qrew/web exec playwright install --with-deps chromium
 
+      - name: Reset PostgreSQL database for E2E
+        run: pnpm db:reset
+
       - name: Run Playwright E2E vertical slice
-        run: pnpm test:e2e
+        run: pnpm --filter @qrew/web test:e2e

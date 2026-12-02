@@ -19,10 +19,22 @@ const server = serve(
 
 async function shutdown(signal: string): Promise<void> {
   container.logger.info({ signal }, 'Shutting down Qrew API server');
+  const forceExitTimer = setTimeout(() => {
+    void container.close().finally(() => {
+      process.exit(0);
+    });
+  }, 3_000);
+  forceExitTimer.unref();
+
   server.close(async () => {
+    clearTimeout(forceExitTimer);
     await container.close();
     process.exit(0);
   });
+
+  if ('closeAllConnections' in server && typeof server.closeAllConnections === 'function') {
+    server.closeAllConnections();
+  }
 }
 
 process.on('SIGINT', () => {
