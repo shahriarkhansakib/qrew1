@@ -44,6 +44,10 @@ export function createAccessContextRouter(
         platformRoleKey: context.platformRoleKey,
         requirePlatformMfa: context.requirePlatformMfa,
         mfaRequired: context.mfaRequired,
+        entryScope: context.entryScope,
+        defaultTenantId: context.defaultTenantId,
+        defaultOfficeId: context.defaultOfficeId,
+        defaultRedirectPath: context.defaultRedirectPath,
         user: {
           id: identity.userId,
           email: identity.email,

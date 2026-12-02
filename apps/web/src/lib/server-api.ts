@@ -1,8 +1,15 @@
 import type {
   AccessContextDto,
+  AuditLogDto,
+  HealthResponse,
+  InvitationPreviewDto,
+  OfficeWithRoleDto,
   PlatformAdminListItemDto,
   PlatformStatusDto,
+  PlatformTenantSummaryDto,
   SessionResponseDto,
+  TenantPortalAccessContextDto,
+  TenantPortalSummaryDto,
   TenantWithRoleDto,
 } from '@qrew/contracts';
 import { cookies } from 'next/headers';
@@ -77,6 +84,43 @@ export async function getServerTenants(): Promise<TenantWithRoleDto[]> {
   return (await res.json()) as TenantWithRoleDto[];
 }
 
+export async function getServerMyOffices(tenantId: string): Promise<OfficeWithRoleDto[]> {
+  const cookieHeader = await getCookieHeader();
+  if (!cookieHeader) {
+    return [];
+  }
+
+  const res = await fetchInternalGet(
+    `/api/v1/tenants/${encodeURIComponent(tenantId)}/my-offices`,
+    cookieHeader,
+  );
+  if (!res?.ok) {
+    return [];
+  }
+
+  return (await res.json()) as OfficeWithRoleDto[];
+}
+
+export async function getServerOfficeDetail(
+  tenantId: string,
+  officeId: string,
+): Promise<OfficeWithRoleDto | null> {
+  const cookieHeader = await getCookieHeader();
+  if (!cookieHeader) {
+    return null;
+  }
+
+  const res = await fetchInternalGet(
+    `/api/v1/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}`,
+    cookieHeader,
+  );
+  if (!res?.ok) {
+    return null;
+  }
+
+  return (await res.json()) as OfficeWithRoleDto;
+}
+
 export async function getServerPlatformStatus(): Promise<PlatformStatusDto | null> {
   const cookieHeader = await getCookieHeader();
   if (!cookieHeader) {
@@ -103,4 +147,91 @@ export async function getServerPlatformAdmins(): Promise<PlatformAdminListItemDt
   }
 
   return (await res.json()) as PlatformAdminListItemDto[];
+}
+
+export async function getServerPlatformTenants(): Promise<PlatformTenantSummaryDto[]> {
+  const cookieHeader = await getCookieHeader();
+  if (!cookieHeader) {
+    return [];
+  }
+
+  const res = await fetchInternalGet('/api/v1/platform/tenants', cookieHeader);
+  if (!res?.ok) {
+    return [];
+  }
+
+  return (await res.json()) as PlatformTenantSummaryDto[];
+}
+
+export async function getServerHealth(): Promise<HealthResponse | null> {
+  const res = await fetchInternalGet('/api/health', '');
+  if (!res) {
+    return null;
+  }
+  try {
+    return (await res.json()) as HealthResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function getServerPlatformAuditLogs(): Promise<AuditLogDto[]> {
+  const cookieHeader = await getCookieHeader();
+  if (!cookieHeader) {
+    return [];
+  }
+
+  const res = await fetchInternalGet('/api/v1/platform/audit-logs?limit=100', cookieHeader);
+  if (!res?.ok) {
+    return [];
+  }
+
+  return (await res.json()) as AuditLogDto[];
+}
+
+export async function getServerTenantPortalSummary(
+  tenantSlug: string,
+): Promise<TenantPortalSummaryDto | null> {
+  const cookieHeader = await getCookieHeader();
+  const res = await fetchInternalGet(`/api/v1/t/${encodeURIComponent(tenantSlug)}`, cookieHeader);
+  if (!res?.ok) {
+    return null;
+  }
+
+  return (await res.json()) as TenantPortalSummaryDto;
+}
+
+export async function getServerTenantPortalAccessContext(
+  tenantSlug: string,
+): Promise<TenantPortalAccessContextDto | null> {
+  const cookieHeader = await getCookieHeader();
+  if (!cookieHeader) {
+    return null;
+  }
+
+  const res = await fetchInternalGet(
+    `/api/v1/t/${encodeURIComponent(tenantSlug)}/access-context`,
+    cookieHeader,
+  );
+  if (!res?.ok) {
+    return null;
+  }
+
+  return (await res.json()) as TenantPortalAccessContextDto;
+}
+
+export async function getServerInvitationPreview(
+  tenantSlug: string,
+  token: string,
+): Promise<InvitationPreviewDto | null> {
+  const cookieHeader = await getCookieHeader();
+  const res = await fetchInternalGet(
+    `/api/v1/t/${encodeURIComponent(tenantSlug)}/invitations/preview?token=${encodeURIComponent(token)}`,
+    cookieHeader,
+  );
+  if (!res?.ok) {
+    return null;
+  }
+
+  return (await res.json()) as InvitationPreviewDto;
 }

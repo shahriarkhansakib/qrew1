@@ -15,6 +15,34 @@
       "when": 1795167602785,
       "tag": "0001_massive_kat_farrell",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795611192769,
+      "tag": "0002_sweet_tony_stark",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795611985318,
+      "tag": "0003_tearful_gargoyle",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796050272930,
+      "tag": "0004_demonic_dreadnoughts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796054415484,
+      "tag": "0005_whole_jack_flag",
+      "breakpoints": true
     }
   ]
 }

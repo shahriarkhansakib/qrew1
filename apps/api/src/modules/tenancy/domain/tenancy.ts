@@ -39,26 +39,280 @@ export interface OfficeEntity {
   readonly createdAt: Date;
 }
 
+export interface AttachedRoleRecord {
+  readonly id: string;
+  readonly key: string;
+  readonly name: string;
+  readonly scopeType: 'tenant' | 'office';
+  readonly officeId: OfficeId | null;
+}
+
+export interface OfficeWithRole {
+  readonly id: OfficeId;
+  readonly tenantId: TenantId;
+  readonly tenantName: string;
+  readonly tenantSlug: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly status: 'active' | 'archived';
+  readonly createdAt: Date;
+  readonly effectiveRoleKey: string;
+  readonly effectiveRoleName: string;
+  readonly officeRoleKey: string | null;
+  readonly assignmentId: string | null;
+  readonly assignmentStatus: 'active' | 'revoked' | null;
+  readonly customRoles: readonly AttachedRoleRecord[];
+  readonly permissions: readonly string[];
+}
+
+export interface TenantMembershipRecord {
+  readonly id: string;
+  readonly tenantId: TenantId;
+  readonly userId: UserId | null;
+  readonly email: string;
+  readonly name: string;
+  readonly passwordHash: string | null;
+  readonly emailVerifiedAt: Date | null;
+  readonly roleId: string;
+  readonly status: 'active' | 'suspended' | 'revoked';
+  readonly createdAt: Date;
+}
+
+export interface TenantMemberSessionRecord {
+  readonly id: string;
+  readonly tenantId: TenantId;
+  readonly membershipId: string;
+  readonly tokenHash: string;
+  readonly expiresAt: Date;
+  readonly createdAt: Date;
+}
+
+export interface TenantMemberSessionWithContext {
+  readonly sessionId: string;
+  readonly tenantId: TenantId;
+  readonly tenantSlug: string;
+  readonly tenantStatus: 'active' | 'suspended';
+  readonly membershipId: string;
+  readonly email: string;
+  readonly name: string;
+  readonly membershipStatus: 'active' | 'suspended' | 'revoked';
+  readonly userId: UserId | null;
+  readonly expiresAt: Date;
+}
+
+export interface TenantMemberPasswordResetRecord {
+  readonly id: string;
+  readonly tenantId: TenantId;
+  readonly membershipId: string;
+  readonly tokenHash: string;
+  readonly expiresAt: Date;
+  readonly usedAt: Date | null;
+  readonly createdAt: Date;
+}
+
+export interface OfficeAssignmentRecord {
+  readonly id: string;
+  readonly tenantId: TenantId;
+  readonly officeId: OfficeId;
+  readonly membershipId: string;
+  readonly roleId: string;
+  readonly status: 'active' | 'revoked';
+  readonly createdAt: Date;
+}
+
+export interface TenantInvitationEntity {
+  readonly id: string;
+  readonly tenantId: TenantId;
+  readonly email: string;
+  readonly roleId: string | null;
+  readonly officeId: OfficeId | null;
+  readonly officeRoleId: string | null;
+  readonly tokenHash: string;
+  readonly status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  readonly invitedByUserId: UserId | null;
+  readonly invitedByMembershipId: string | null;
+  readonly acceptedByUserId: UserId | null;
+  readonly acceptedByMembershipId: string | null;
+  readonly expiresAt: Date;
+  readonly acceptedAt: Date | null;
+  readonly revokedAt: Date | null;
+  readonly createdAt: Date;
+}
+
+export interface PlatformTenantStatsRecord {
+  readonly id: TenantId;
+  readonly name: string;
+  readonly slug: string;
+  readonly status: 'active' | 'suspended';
+  readonly memberCount: number;
+  readonly officeCount: number;
+  readonly createdAt: Date;
+}
+
 export interface TenancyRepositoryPort {
   findTenantBySlug(slug: string, tx?: TransactionContext): Promise<TenantEntity | null>;
   findTenantById(tenantId: TenantId, tx?: TransactionContext): Promise<TenantEntity | null>;
+  lockTenantForUpdate(tenantId: TenantId, tx: TransactionContext): Promise<TenantEntity | null>;
   insertTenant(
     input: { readonly name: string; readonly slug: string },
+    tx?: TransactionContext,
+  ): Promise<TenantEntity>;
+  updateTenantStatus(
+    input: { readonly tenantId: TenantId; readonly status: 'active' | 'suspended' },
     tx?: TransactionContext,
   ): Promise<TenantEntity>;
   insertMembership(
     input: {
       readonly tenantId: TenantId;
-      readonly userId: UserId;
+      readonly userId: UserId | null;
+      readonly email: string;
+      readonly name: string;
+      readonly passwordHash?: string | null;
+      readonly emailVerifiedAt?: Date | null;
       readonly roleId: string;
       readonly status?: 'active' | 'suspended' | 'revoked';
     },
     tx?: TransactionContext,
-  ): Promise<{ readonly id: string }>;
+  ): Promise<TenantMembershipRecord>;
+  findMembershipById(
+    tenantId: TenantId,
+    membershipId: string,
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord | null>;
+  findMembershipByTenantAndUser(
+    tenantId: TenantId,
+    userId: UserId,
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord | null>;
+  findMembershipByTenantAndEmail(
+    tenantId: TenantId,
+    email: string,
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord | null>;
+  listMembershipsByTenant(tenantId: TenantId): Promise<readonly TenantMembershipRecord[]>;
+  countActiveMembershipsWithRole(
+    tenantId: TenantId,
+    roleId: string,
+    tx?: TransactionContext,
+  ): Promise<number>;
+  updateMembershipRole(
+    input: { readonly tenantId: TenantId; readonly membershipId: string; readonly roleId: string },
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord>;
+  updateMembershipStatus(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly status: 'active' | 'suspended' | 'revoked';
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord>;
+  promoteMembershipToUniversalUser(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly userId: UserId;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord>;
+  updateMembershipPasswordHash(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly passwordHash: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMembershipRecord>;
+  deleteMembershipPermanently(
+    input: { readonly tenantId: TenantId; readonly membershipId: string },
+    tx?: TransactionContext,
+  ): Promise<void>;
+  insertMemberSession(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly tokenHash: string;
+      readonly expiresAt: Date;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMemberSessionRecord>;
+  findMemberSessionByTokenHash(tokenHash: string): Promise<TenantMemberSessionWithContext | null>;
+  deleteMemberSessionByTokenHash(tokenHash: string, tx?: TransactionContext): Promise<void>;
+  deleteMemberSessionsForMembership(
+    input: { readonly tenantId: TenantId; readonly membershipId: string },
+    tx?: TransactionContext,
+  ): Promise<void>;
+  insertMemberPasswordReset(
+    input: {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly tokenHash: string;
+      readonly expiresAt: Date;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantMemberPasswordResetRecord>;
+  findMemberPasswordResetByTokenHash(
+    tokenHash: string,
+    tx?: TransactionContext,
+  ): Promise<TenantMemberPasswordResetRecord | null>;
+  markMemberPasswordResetUsed(resetId: string, tx?: TransactionContext): Promise<void>;
   listTenantMembershipsForUser(userId: UserId): Promise<readonly TenantMembershipRow[]>;
+  listMembershipScopeBindings(
+    membershipId: string,
+    tenantId: TenantId,
+  ): Promise<
+    readonly {
+      readonly tenantId: TenantId;
+      readonly membershipId: string;
+      readonly tenantRoleId: string;
+      readonly tenantAdditionalRoleIds?: readonly string[];
+      readonly activeOfficeIds: readonly OfficeId[];
+    }[]
+  >;
+  listAdditionalRolesForMemberships(
+    tenantId: TenantId,
+    membershipIds: readonly string[],
+    tx?: TransactionContext,
+  ): Promise<ReadonlyMap<string, readonly string[]>>;
+  listAdditionalRolesForOfficeAssignments(
+    tenantId: TenantId,
+    assignmentIds: readonly string[],
+    tx?: TransactionContext,
+  ): Promise<ReadonlyMap<string, readonly string[]>>;
+  attachMemberCustomRole(
+    input: { readonly tenantId: TenantId; readonly membershipId: string; readonly roleId: string },
+    tx?: TransactionContext,
+  ): Promise<boolean>;
+  detachMemberCustomRole(
+    input: { readonly tenantId: TenantId; readonly membershipId: string; readonly roleId: string },
+    tx?: TransactionContext,
+  ): Promise<boolean>;
+  attachOfficeAssignmentCustomRole(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly assignmentId: string;
+      readonly roleId: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<boolean>;
+  detachOfficeAssignmentCustomRole(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly assignmentId: string;
+      readonly roleId: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<boolean>;
   findOfficeBySlug(
     tenantId: TenantId,
     slug: string,
+    tx?: TransactionContext,
+  ): Promise<OfficeEntity | null>;
+  findOfficeById(
+    tenantId: TenantId,
+    officeId: OfficeId,
     tx?: TransactionContext,
   ): Promise<OfficeEntity | null>;
   insertOffice(
@@ -69,6 +323,94 @@ export interface TenancyRepositoryPort {
     },
     tx?: TransactionContext,
   ): Promise<OfficeEntity>;
+  updateOffice(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly name?: string;
+      readonly slug?: string;
+      readonly status?: 'active' | 'archived';
+    },
+    tx?: TransactionContext,
+  ): Promise<OfficeEntity>;
   listOfficesByTenant(tenantId: TenantId): Promise<readonly OfficeEntity[]>;
+  listOfficeAssignmentsByTenant(tenantId: TenantId): Promise<readonly OfficeAssignmentRecord[]>;
+  listOfficeAssignmentsByOffice(
+    tenantId: TenantId,
+    officeId: OfficeId,
+  ): Promise<readonly OfficeAssignmentRecord[]>;
+  findOfficeAssignmentById(
+    tenantId: TenantId,
+    officeId: OfficeId,
+    assignmentId: string,
+    tx?: TransactionContext,
+  ): Promise<OfficeAssignmentRecord | null>;
+  findOfficeAssignmentByOfficeAndMembership(
+    tenantId: TenantId,
+    officeId: OfficeId,
+    membershipId: string,
+    tx?: TransactionContext,
+  ): Promise<OfficeAssignmentRecord | null>;
+  insertOfficeAssignment(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly membershipId: string;
+      readonly roleId: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<OfficeAssignmentRecord>;
+  updateOfficeAssignment(
+    input: {
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+      readonly assignmentId: string;
+      readonly roleId?: string;
+      readonly status?: 'active' | 'revoked';
+    },
+    tx?: TransactionContext,
+  ): Promise<OfficeAssignmentRecord>;
+  findPendingInvitationByEmail(
+    tenantId: TenantId,
+    email: string,
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity | null>;
+  findInvitationByTokenHash(
+    tokenHash: string,
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity | null>;
+  findInvitationById(
+    tenantId: TenantId,
+    invitationId: string,
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity | null>;
+  listInvitationsByTenant(tenantId: TenantId): Promise<readonly TenantInvitationEntity[]>;
+  insertInvitation(
+    input: {
+      readonly tenantId: TenantId;
+      readonly email: string;
+      readonly roleId: string;
+      readonly officeId: OfficeId | null;
+      readonly officeRoleId: string | null;
+      readonly tokenHash: string;
+      readonly invitedByUserId: UserId | null;
+      readonly invitedByMembershipId: string | null;
+      readonly expiresAt: Date;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity>;
+  markInvitationAccepted(
+    input: {
+      readonly invitationId: string;
+      readonly acceptedByUserId: UserId | null;
+      readonly acceptedByMembershipId: string | null;
+    },
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity>;
+  markInvitationRevoked(
+    input: { readonly tenantId: TenantId; readonly invitationId: string },
+    tx?: TransactionContext,
+  ): Promise<TenantInvitationEntity>;
   countAllTenants(): Promise<number>;
+  listAllTenantsWithStats(): Promise<readonly PlatformTenantStatsRecord[]>;
 }

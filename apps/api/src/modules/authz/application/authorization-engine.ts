@@ -1,15 +1,37 @@
 import { ForbiddenError } from '../../../shared/errors.js';
-import type { AuthenticatedIdentity } from '../../authn/index.js';
+import type { AuthenticatedIdentity, UserId } from '../../authn/index.js';
+import { PERMISSION_CATALOG_BY_KEY } from '../domain/permission-catalog.js';
 import {
   type AccessContext,
+  type ActorPrincipal,
   type AuthorizationDecision,
   type AuthorizationEnginePort,
   type AuthzRepositoryPort,
+  PERMISSIONS,
   type Permission,
   PLATFORM_ROLE_PERMISSIONS,
   type ResourceScope,
   type TenantScopeMembershipLookupPort,
 } from '../domain/policy.js';
+
+function hasTenantLevelWorkspaceAccess(permissions: readonly string[]): boolean {
+  for (const permission of permissions) {
+    if (permission === PERMISSIONS.TENANT_READ || permission === 'tenant.read') {
+      continue;
+    }
+    if (
+      permission === PERMISSIONS.SHARED_AUDIT_READ ||
+      permission === 'shared.audit.event.export'
+    ) {
+      return true;
+    }
+    const entry = PERMISSION_CATALOG_BY_KEY.get(permission);
+    if (entry?.scopeType === 'tenant') {
+      return true;
+    }
+  }
+  return false;
+}
 
 export interface AuthorizationEngineOptions {
   readonly defaultRequirePlatformMfa?: boolean;
@@ -40,6 +62,62 @@ export class AuthorizationEngine implements AuthorizationEnginePort {
         platformRoleKey: assignment.roleKey,
         requirePlatformMfa,
         mfaRequired: requirePlatformMfa && !identity.mfaEnabled,
+        entryScope: 'platform',
+        defaultTenantId: null,
+        defaultOfficeId: null,
+        defaultRedirectPath: '/admin',
+      };
+    }
+
+    const bindings = await this.membershipLookup.listUserScopeBindings(identity.userId);
+    if (bindings.length === 0) {
+      return {
+        principalType: 'user',
+        platformRoleKey: null,
+        requirePlatformMfa: false,
+        mfaRequired: false,
+        entryScope: 'tenant',
+        defaultTenantId: null,
+        defaultOfficeId: null,
+        defaultRedirectPath: '/dashboard',
+      };
+    }
+
+    const roleIds = [
+      ...new Set(bindings.flatMap((b) => [b.tenantRoleId, ...(b.tenantAdditionalRoleIds ?? [])])),
+    ];
+    const rolesById = await this.authzRepo.findRolesWithPermissionsByIds(roleIds);
+
+    const tenantLevelBinding = bindings.find((binding) => {
+      const allRoleIds = [binding.tenantRoleId, ...(binding.tenantAdditionalRoleIds ?? [])];
+      const combinedPerms = allRoleIds.flatMap((id) => rolesById.get(id)?.permissions ?? []);
+      return hasTenantLevelWorkspaceAccess(combinedPerms);
+    });
+    if (tenantLevelBinding) {
+      return {
+        principalType: 'user',
+        platformRoleKey: null,
+        requirePlatformMfa: false,
+        mfaRequired: false,
+        entryScope: 'tenant',
+        defaultTenantId: tenantLevelBinding.tenantId,
+        defaultOfficeId: null,
+        defaultRedirectPath: '/dashboard',
+      };
+    }
+
+    const officeBinding = bindings.find((binding) => binding.activeOfficeIds.length > 0);
+    const defaultOfficeId = officeBinding?.activeOfficeIds[0];
+    if (officeBinding && defaultOfficeId) {
+      return {
+        principalType: 'user',
+        platformRoleKey: null,
+        requirePlatformMfa: false,
+        mfaRequired: false,
+        entryScope: 'office',
+        defaultTenantId: officeBinding.tenantId,
+        defaultOfficeId,
+        defaultRedirectPath: `/dashboard/tenants/${officeBinding.tenantId}/offices/${defaultOfficeId}`,
       };
     }
 
@@ -48,7 +126,30 @@ export class AuthorizationEngine implements AuthorizationEnginePort {
       platformRoleKey: null,
       requirePlatformMfa: false,
       mfaRequired: false,
+      entryScope: 'tenant',
+      defaultTenantId: bindings[0]?.tenantId ?? null,
+      defaultOfficeId: null,
+      defaultRedirectPath: '/dashboard',
     };
+  }
+
+  private async findGrantingRole(
+    roleIds: readonly string[],
+    permission: Permission,
+  ): Promise<{ readonly key: string; readonly permissions: readonly string[] } | null> {
+    const orderedUniqueIds = [...new Set(roleIds)];
+    if (orderedUniqueIds.length === 0) {
+      return null;
+    }
+
+    const rolesMap = await this.authzRepo.findRolesWithPermissionsByIds(orderedUniqueIds);
+    for (const roleId of orderedUniqueIds) {
+      const role = rolesMap.get(roleId);
+      if (role?.permissions.includes(permission)) {
+        return role;
+      }
+    }
+    return null;
   }
 
   async assertCustomerPrincipal(identity: AuthenticatedIdentity): Promise<void> {
@@ -61,12 +162,103 @@ export class AuthorizationEngine implements AuthorizationEnginePort {
     }
   }
 
-  async authorize<TScope extends ResourceScope>(input: {
-    readonly identity: AuthenticatedIdentity;
-    readonly scope: TScope;
-    readonly permission: Permission;
-  }): Promise<AuthorizationDecision<TScope>> {
-    const { identity, scope, permission } = input;
+  async authorize<TScope extends ResourceScope>(
+    input:
+      | {
+          readonly identity: AuthenticatedIdentity;
+          readonly actor?: never;
+          readonly scope: TScope;
+          readonly permission: Permission;
+        }
+      | {
+          readonly actor: ActorPrincipal;
+          readonly identity?: never;
+          readonly scope: TScope;
+          readonly permission: Permission;
+        },
+  ): Promise<AuthorizationDecision<TScope>> {
+    const actor: ActorPrincipal = input.actor ?? {
+      kind: 'universal_user',
+      identity: input.identity,
+    };
+    const { scope, permission } = input;
+
+    if (actor.kind === 'tenant_member') {
+      const { member } = actor;
+      if (scope.kind === 'platform') {
+        throw new ForbiddenError(
+          'FORBIDDEN',
+          'Tenant-scoped members cannot access platform administration',
+        );
+      }
+      if (member.tenantId !== scope.tenantId) {
+        throw new ForbiddenError('FORBIDDEN', 'You do not have active access to this tenant');
+      }
+
+      if (scope.kind === 'tenant') {
+        const membership = await this.membershipLookup.findActiveTenantMembershipById(
+          member.membershipId,
+          scope.tenantId,
+        );
+        if (!membership) {
+          throw new ForbiddenError('FORBIDDEN', 'You do not have active access to this tenant');
+        }
+        const matchedRole = await this.findGrantingRole(
+          [membership.roleId, ...(membership.additionalRoleIds ?? [])],
+          permission,
+        );
+        if (!matchedRole) {
+          throw new ForbiddenError('FORBIDDEN', 'Insufficient tenant permissions');
+        }
+        return {
+          actorKind: 'tenant_member',
+          actorUserId: null as AuthorizationDecision<TScope>['actorUserId'],
+          actorMembershipId: member.membershipId,
+          actorEmail: member.email,
+          actorName: member.name,
+          scope,
+          verifiedPermission: permission,
+          roleKey: matchedRole.key,
+          membershipId: membership.membershipId,
+        };
+      }
+
+      const officeAccess = await this.membershipLookup.findActiveOfficeAccessByMembership(
+        member.membershipId,
+        scope.tenantId,
+        scope.officeId,
+      );
+      if (!officeAccess) {
+        throw new ForbiddenError('FORBIDDEN', 'You do not have access to this office');
+      }
+
+      const matchedOfficeRole = await this.findGrantingRole(
+        [
+          officeAccess.tenantRoleId,
+          ...(officeAccess.tenantAdditionalRoleIds ?? []),
+          ...(officeAccess.officeRoleId ? [officeAccess.officeRoleId] : []),
+          ...(officeAccess.officeAdditionalRoleIds ?? []),
+        ],
+        permission,
+      );
+      if (matchedOfficeRole) {
+        return {
+          actorKind: 'tenant_member',
+          actorUserId: null as AuthorizationDecision<TScope>['actorUserId'],
+          actorMembershipId: member.membershipId,
+          actorEmail: member.email,
+          actorName: member.name,
+          scope,
+          verifiedPermission: permission,
+          roleKey: matchedOfficeRole.key,
+          membershipId: officeAccess.membershipId,
+        };
+      }
+
+      throw new ForbiddenError('FORBIDDEN', 'Insufficient office permissions');
+    }
+
+    const identity = actor.identity;
 
     if (!identity.emailVerified) {
       throw new ForbiddenError(
@@ -94,7 +286,11 @@ export class AuthorizationEngine implements AuthorizationEnginePort {
       }
 
       return {
-        actorUserId: identity.userId,
+        actorKind: 'universal_user',
+        actorUserId: identity.userId as UserId,
+        actorMembershipId: null,
+        actorEmail: identity.email,
+        actorName: identity.name,
         scope,
         verifiedPermission: permission,
         roleKey: assignment.roleKey,
@@ -113,16 +309,23 @@ export class AuthorizationEngine implements AuthorizationEnginePort {
         throw new ForbiddenError('FORBIDDEN', 'You do not have active access to this tenant');
       }
 
-      const role = await this.authzRepo.findRoleWithPermissions(membership.roleId);
-      if (!role?.permissions.includes(permission)) {
+      const matchedRole = await this.findGrantingRole(
+        [membership.roleId, ...(membership.additionalRoleIds ?? [])],
+        permission,
+      );
+      if (!matchedRole) {
         throw new ForbiddenError('FORBIDDEN', 'Insufficient tenant permissions');
       }
 
       return {
-        actorUserId: identity.userId,
+        actorKind: 'universal_user',
+        actorUserId: identity.userId as AuthorizationDecision<TScope>['actorUserId'],
+        actorMembershipId: membership.membershipId,
+        actorEmail: identity.email,
+        actorName: identity.name,
         scope,
         verifiedPermission: permission,
-        roleKey: role.key,
+        roleKey: matchedRole.key,
         membershipId: membership.membershipId,
       };
     }
@@ -137,28 +340,27 @@ export class AuthorizationEngine implements AuthorizationEnginePort {
       throw new ForbiddenError('FORBIDDEN', 'You do not have access to this office');
     }
 
-    const tenantRole = await this.authzRepo.findRoleWithPermissions(officeAccess.tenantRoleId);
-    if (tenantRole?.permissions.includes(permission)) {
+    const matchedOfficeRole = await this.findGrantingRole(
+      [
+        officeAccess.tenantRoleId,
+        ...(officeAccess.tenantAdditionalRoleIds ?? []),
+        ...(officeAccess.officeRoleId ? [officeAccess.officeRoleId] : []),
+        ...(officeAccess.officeAdditionalRoleIds ?? []),
+      ],
+      permission,
+    );
+    if (matchedOfficeRole) {
       return {
-        actorUserId: identity.userId,
+        actorKind: 'universal_user',
+        actorUserId: identity.userId as AuthorizationDecision<TScope>['actorUserId'],
+        actorMembershipId: officeAccess.membershipId,
+        actorEmail: identity.email,
+        actorName: identity.name,
         scope,
         verifiedPermission: permission,
-        roleKey: tenantRole.key,
+        roleKey: matchedOfficeRole.key,
         membershipId: officeAccess.membershipId,
       };
-    }
-
-    if (officeAccess.officeRoleId) {
-      const officeRole = await this.authzRepo.findRoleWithPermissions(officeAccess.officeRoleId);
-      if (officeRole?.permissions.includes(permission)) {
-        return {
-          actorUserId: identity.userId,
-          scope,
-          verifiedPermission: permission,
-          roleKey: officeRole.key,
-          membershipId: officeAccess.membershipId,
-        };
-      }
     }
 
     throw new ForbiddenError('FORBIDDEN', 'Insufficient office permissions');

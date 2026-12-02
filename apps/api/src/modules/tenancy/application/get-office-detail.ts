@@ -1,0 +1,81 @@
+import { NotFoundError } from '../../../shared/errors.js';
+import type {
+  AuthorizationDecision,
+  AuthzRepositoryPort,
+  OfficeId,
+  TenantId,
+} from '../../authz/index.js';
+import type { OfficeWithRole, TenancyRepositoryPort } from '../domain/tenancy.js';
+import { buildOfficeWithRole } from './office-access.js';
+
+export class GetOfficeDetailUseCase {
+  constructor(
+    private readonly tenancyRepo: TenancyRepositoryPort,
+    private readonly authzRepo: AuthzRepositoryPort,
+  ) {}
+
+  async execute(
+    decision: AuthorizationDecision<{
+      readonly kind: 'office';
+      readonly tenantId: TenantId;
+      readonly officeId: OfficeId;
+    }>,
+  ): Promise<OfficeWithRole> {
+    const { tenantId, officeId } = decision.scope;
+
+    const [tenant, office, membership] = await Promise.all([
+      this.tenancyRepo.findTenantById(tenantId),
+      this.tenancyRepo.findOfficeById(tenantId, officeId),
+      decision.membershipId
+        ? this.tenancyRepo.findMembershipById(tenantId, decision.membershipId)
+        : Promise.resolve(null),
+    ]);
+
+    if (!tenant || !office || office.status !== 'active' || !membership) {
+      throw new NotFoundError('OFFICE_NOT_FOUND', 'Active office not found in this tenant');
+    }
+
+    const [assignment, tenantAdditionalMap] = await Promise.all([
+      this.tenancyRepo.findOfficeAssignmentByOfficeAndMembership(tenantId, officeId, membership.id),
+      this.tenancyRepo.listAdditionalRolesForMemberships(tenantId, [membership.id]),
+    ]);
+
+    const officeAdditionalMap =
+      assignment && assignment.status === 'active'
+        ? await this.tenancyRepo.listAdditionalRolesForOfficeAssignments(tenantId, [assignment.id])
+        : new Map<string, readonly string[]>();
+
+    const allRoles = await this.authzRepo.listRolesForTenant(tenantId, officeId);
+    const rolesById = new Map(allRoles.map((r) => [r.id, r]));
+
+    const tenantRole = rolesById.get(membership.roleId);
+    const officeRole =
+      assignment && assignment.status === 'active'
+        ? (rolesById.get(assignment.roleId) ?? null)
+        : null;
+
+    if (!tenantRole) {
+      throw new NotFoundError('ROLE_NOT_FOUND', 'Tenant role not found');
+    }
+
+    const tenantAdditionalRoles = (tenantAdditionalMap.get(membership.id) ?? [])
+      .map((id) => rolesById.get(id))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r));
+    const officeAdditionalRoles =
+      assignment && assignment.status === 'active'
+        ? (officeAdditionalMap.get(assignment.id) ?? [])
+            .map((id) => rolesById.get(id))
+            .filter((r): r is NonNullable<typeof r> => Boolean(r))
+        : [];
+
+    return buildOfficeWithRole({
+      tenant,
+      office,
+      tenantRole,
+      tenantAdditionalRoles,
+      assignment,
+      officeRole,
+      officeAdditionalRoles,
+    });
+  }
+}

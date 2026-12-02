@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import { twoFactor } from 'better-auth/plugins';
 import type { AppDatabase } from '../../../db/client.js';
 import type { EmailOutboundPort } from '../../../shared/email-port.js';
@@ -11,6 +12,7 @@ import {
   type AuthenticatedIdentity,
   asSessionId,
   asUserId,
+  type PasswordHasherPort,
   type SessionResolverPort,
 } from '../domain/identity.js';
 import {
@@ -53,6 +55,7 @@ export function createBetterAuth(deps: CreateBetterAuthDeps) {
       cookiePrefix: 'qrew',
       useSecureCookies: env.NODE_ENV === 'production',
       disableOriginCheck: false,
+      disableCSRFCheck: false,
       database: {
         generateId: () => generateId(),
       },
@@ -60,6 +63,15 @@ export function createBetterAuth(deps: CreateBetterAuthDeps) {
     session: {
       cookieCache: {
         enabled: false,
+      },
+    },
+    account: {
+      encryptOAuthTokens: true,
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ['google'],
+        allowDifferentEmails: false,
+        requireLocalEmailVerified: true,
       },
     },
     emailAndPassword: {
@@ -96,6 +108,16 @@ export function createBetterAuth(deps: CreateBetterAuthDeps) {
     rateLimit: {
       enabled: deps.enableRateLimit ?? env.NODE_ENV === 'production',
       storage: 'database',
+      window: 60,
+      max: 60,
+      customRules: {
+        '/sign-in/*': { window: 60, max: 10 },
+        '/sign-up/*': { window: 60, max: 5 },
+        '/request-password-reset': { window: 60, max: 3 },
+        '/reset-password': { window: 60, max: 5 },
+        '/send-verification-email': { window: 60, max: 3 },
+        '/two-factor/*': { window: 60, max: 10 },
+      },
     },
     logger: {
       disabled: env.NODE_ENV === 'test',
@@ -112,6 +134,12 @@ export function createBetterAuth(deps: CreateBetterAuthDeps) {
     plugins: [
       twoFactor({
         issuer: 'Qrew',
+        allowPasswordless: true,
+        accountLockout: {
+          enabled: true,
+          maxFailedAttempts: 10,
+          durationSeconds: 900,
+        },
       }),
     ],
   });
@@ -157,5 +185,33 @@ export class BetterAuthSessionResolver implements SessionResolverPort {
     }
 
     return identity;
+  }
+}
+
+export class BetterAuthPasswordHasher implements PasswordHasherPort {
+  private dummyHashPromise: Promise<string> | null = null;
+
+  private getDummyHash(): Promise<string> {
+    if (!this.dummyHashPromise) {
+      this.dummyHashPromise = hashPassword('qrew-dummy-timing-guard-password-2026');
+    }
+    return this.dummyHashPromise;
+  }
+
+  async hash(password: string): Promise<string> {
+    return hashPassword(password);
+  }
+
+  async verify(password: string, hash: string): Promise<boolean> {
+    return verifyPassword({ password, hash });
+  }
+
+  async verifyOrDummy(password: string, hash: string | null | undefined): Promise<boolean> {
+    if (!hash) {
+      const dummy = await this.getDummyHash();
+      await verifyPassword({ password, hash: dummy });
+      return false;
+    }
+    return verifyPassword({ password, hash });
   }
 }

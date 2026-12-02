@@ -1,0 +1,68 @@
+import type { AuditLogPort } from '../../../shared/audit.js';
+import { ConflictError, NotFoundError } from '../../../shared/errors.js';
+import type { UnitOfWorkPort } from '../../../shared/unit-of-work.js';
+import type { AuthorizationDecision, TenantId } from '../../authz/index.js';
+import type { TenancyRepositoryPort, TenantInvitationEntity } from '../domain/tenancy.js';
+
+export class RevokeInvitationUseCase {
+  constructor(
+    private readonly tenancyRepo: TenancyRepositoryPort,
+    private readonly unitOfWork: UnitOfWorkPort,
+    private readonly auditLog: AuditLogPort,
+  ) {}
+
+  async execute(input: {
+    readonly decision: AuthorizationDecision<{
+      readonly kind: 'tenant';
+      readonly tenantId: TenantId;
+    }>;
+    readonly invitationId: string;
+  }): Promise<TenantInvitationEntity> {
+    const tenantId = input.decision.scope.tenantId;
+
+    return this.unitOfWork.execute(async (tx) => {
+      const invitation = await this.tenancyRepo.findInvitationById(
+        tenantId,
+        input.invitationId,
+        tx,
+      );
+      if (!invitation) {
+        throw new NotFoundError('INVITATION_NOT_FOUND', 'Invitation not found in this tenant');
+      }
+
+      if (invitation.status !== 'pending') {
+        throw new ConflictError(
+          'INVITATION_NOT_PENDING',
+          `Cannot revoke an invitation with status '${invitation.status}'`,
+        );
+      }
+
+      const revoked = await this.tenancyRepo.markInvitationRevoked(
+        { tenantId, invitationId: invitation.id },
+        tx,
+      );
+
+      await this.auditLog.record(
+        {
+          actorUserId: input.decision.actorUserId,
+          tenantId,
+          officeId: invitation.officeId,
+          scopeType: 'tenant',
+          action: 'invitation.revoked',
+          targetType: 'tenant_invitation',
+          targetId: invitation.id,
+          metadata: {
+            actorKind: input.decision.actorKind,
+            actorMembershipId: input.decision.actorMembershipId,
+            actorEmail: input.decision.actorEmail,
+            actorName: input.decision.actorName,
+            email: invitation.email,
+          },
+        },
+        tx,
+      );
+
+      return revoked;
+    });
+  }
+}

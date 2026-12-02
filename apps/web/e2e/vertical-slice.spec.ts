@@ -68,10 +68,11 @@ async function registerAndVerifyUser(
   await page.goto(verificationUrl);
 
   await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByTestId('universal-account-hub')).toBeVisible();
   await expect(page.getByTestId('user-email')).toContainText(params.email);
 }
 
-test('completes registration, email verification, tenant & office creation, and enforces cross-tenant 403 isolation', async ({
+test('completes universal registration, creates Tenant A -> returns to Hub -> creates Tenant B, and enforces cross-tenant 403 isolation', async ({
   browser,
 }: {
   browser: Browser;
@@ -84,13 +85,17 @@ test('completes registration, email verification, tenant & office creation, and 
     email: `owner-a-${uniqueSuffix}@qrew.test`,
     password,
   };
-  const tenantName = `Acme Workspace ${uniqueSuffix}`;
-  const tenantSlug = `acme-${uniqueSuffix}`;
+  const tenantAName = `Acme Workspace ${uniqueSuffix}`;
+  const tenantASlug = `acme-${uniqueSuffix}`;
+  const tenantBName = `Beta Workspace ${uniqueSuffix}`;
+  const tenantBSlug = `beta-${uniqueSuffix}`;
   const officeName = `Dhaka HQ ${uniqueSuffix}`;
   const officeSlug = `dhaka-hq-${uniqueSuffix}`;
 
   const contextA = await browser.newContext();
   const pageA = await contextA.newPage();
+  const pageErrors: string[] = [];
+  pageA.on('pageerror', (err) => pageErrors.push(err.message));
 
   let tenantAId = '';
   try {
@@ -100,6 +105,17 @@ test('completes registration, email verification, tenant & office creation, and 
     await expect(pageA.getByRole('link', { name: 'Create account' })).toBeVisible();
     await expect(pageA.getByRole('link', { name: 'Customer Dashboard' })).toHaveCount(0);
     await expect(pageA.getByRole('link', { name: 'Platform Admin' })).toHaveCount(0);
+
+    // Light / Dark theme toggle persists across reload and restores cleanly
+    const themeToggle = pageA.getByTestId('theme-toggle-btn');
+    await expect(themeToggle).toBeVisible();
+    await expect(pageA.locator('html')).not.toHaveClass(/\bdark\b/);
+    await themeToggle.click();
+    await expect(pageA.locator('html')).toHaveClass(/\bdark\b/);
+    await pageA.reload();
+    await expect(pageA.locator('html')).toHaveClass(/\bdark\b/);
+    await pageA.getByTestId('theme-toggle-btn').click();
+    await expect(pageA.locator('html')).not.toHaveClass(/\bdark\b/);
 
     // Auth pages expose a clear Back to home button and working password eye toggle
     await pageA.getByRole('link', { name: 'Sign in' }).click();
@@ -126,17 +142,20 @@ test('completes registration, email verification, tenant & office creation, and 
 
     await registerAndVerifyUser(pageA, userA);
 
-    await pageA.getByLabel('Tenant name').fill(tenantName);
-    await pageA.getByLabel('Tenant slug').fill(tenantSlug);
+    // Create Tenant A on Universal Account Hub, open /t/[slug]/dashboard, create Office
+    await pageA.getByLabel('Tenant name').fill(tenantAName);
+    await pageA.getByLabel('Tenant slug').fill(tenantASlug);
     await pageA.getByRole('button', { name: 'Create tenant' }).click();
 
-    const tenantButton = pageA.getByTestId(`tenant-item-${tenantSlug}`);
-    await expect(tenantButton).toBeVisible();
+    await expect(pageA.getByTestId(`tenant-item-${tenantASlug}`)).toBeVisible();
+    await pageA.getByTestId(`open-tenant-workspace-${tenantASlug}`).click();
+    await expect(pageA).toHaveURL(new RegExp(`/t/${tenantASlug}/dashboard$`));
     await expect(pageA.getByTestId('active-tenant-role')).toHaveText('tenant_owner');
 
     tenantAId = (await pageA.getByTestId('active-tenant-id').textContent())?.trim() ?? '';
     expect(tenantAId).toMatch(/^[0-9a-f-]{36}$/i);
 
+    await pageA.getByTestId('nav-tab-offices').click();
     await pageA.getByLabel('Office name').fill(officeName);
     await pageA.getByLabel('Office slug').fill(officeSlug);
     await pageA.getByRole('button', { name: 'Create office' }).click();
@@ -144,12 +163,28 @@ test('completes registration, email verification, tenant & office creation, and 
     await expect(pageA.getByTestId(`office-item-${officeSlug}`)).toBeVisible();
     await expect(pageA.getByTestId(`office-item-${officeSlug}`)).toContainText(officeName);
 
+    // Return back to Universal Account Hub and create Tenant B
+    await pageA.getByTestId('back-to-universal-hub-link').click();
+    await expect(pageA).toHaveURL(/\/dashboard$/);
+    await expect(pageA.getByTestId('universal-account-hub')).toBeVisible();
+    await expect(pageA.getByTestId(`tenant-item-${tenantASlug}`)).toBeVisible();
+
+    await pageA.getByLabel('Tenant name').fill(tenantBName);
+    await pageA.getByLabel('Tenant slug').fill(tenantBSlug);
+    await pageA.getByRole('button', { name: 'Create tenant' }).click();
+    await expect(pageA.getByTestId(`tenant-item-${tenantBSlug}`)).toBeVisible();
+
+    await pageA.getByTestId(`open-tenant-workspace-${tenantBSlug}`).click();
+    await expect(pageA).toHaveURL(new RegExp(`/t/${tenantBSlug}/dashboard$`));
+    await expect(pageA.getByTestId('active-tenant-role')).toHaveText('tenant_owner');
+
     // Customer principal cannot enter /admin or access /api/v1/platform/status
     await pageA.goto('/admin');
     await expect(pageA).toHaveURL(/\/dashboard/);
 
     const platformStatusRes = await pageA.request.get('/api/v1/platform/status');
     expect(platformStatusRes.status()).toBe(403);
+    expect(pageErrors).toEqual([]);
   } finally {
     await contextA.close();
   }
@@ -183,6 +218,9 @@ test('completes registration, email verification, tenant & office creation, and 
     expect(createOfficeRes.status()).toBe(403);
     const createErr = (await createOfficeRes.json()) as { error: { code: string } };
     expect(createErr.error.code).toBe('FORBIDDEN');
+
+    await pageB.goto(`/t/${tenantASlug}/dashboard`);
+    await expect(pageB).toHaveURL(new RegExp(`/t/${tenantASlug}/login$`));
   } finally {
     await contextB.close();
   }

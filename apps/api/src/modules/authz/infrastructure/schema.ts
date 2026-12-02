@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  foreignKey,
   index,
   jsonb,
   pgTable,
@@ -11,12 +12,33 @@ import {
 } from 'drizzle-orm/pg-core';
 import { generateId } from '../../../shared/id.js';
 import { authUsers } from '../../authn/infrastructure/schema.js';
+import { offices, tenants } from '../../tenancy/infrastructure/schema.js';
+
+export const permissions = pgTable(
+  'permissions',
+  {
+    id: uuid('id').primaryKey().$defaultFn(generateId),
+    catalogCode: text('catalog_code').notNull(),
+    key: text('key').notNull(),
+    scopeType: text('scope_type', { enum: ['platform', 'tenant', 'office', 'shared'] }).notNull(),
+    moduleKey: text('module_key').notNull(),
+    description: text('description').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('permissions_catalog_code_uq').on(t.catalogCode),
+    uniqueIndex('permissions_key_uq').on(t.key),
+    index('permissions_scope_type_idx').on(t.scopeType),
+  ],
+);
 
 export const roles = pgTable(
   'roles',
   {
     id: uuid('id').primaryKey().$defaultFn(generateId),
-    tenantId: uuid('tenant_id'),
+    tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'cascade' }),
+    officeId: uuid('office_id'),
     scopeType: text('scope_type', { enum: ['platform', 'tenant', 'office'] }).notNull(),
     key: text('key').notNull(),
     name: text('name').notNull(),
@@ -24,13 +46,22 @@ export const roles = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    foreignKey({
+      name: 'roles_tenant_office_fk',
+      columns: [t.tenantId, t.officeId],
+      foreignColumns: [offices.tenantId, offices.id],
+    }).onDelete('cascade'),
     uniqueIndex('roles_system_scope_key_uq')
       .on(t.scopeType, t.key)
       .where(sql`${t.tenantId} IS NULL`),
     uniqueIndex('roles_tenant_scope_key_uq')
       .on(t.tenantId, t.scopeType, t.key)
-      .where(sql`${t.tenantId} IS NOT NULL`),
+      .where(sql`${t.tenantId} IS NOT NULL AND ${t.officeId} IS NULL`),
+    uniqueIndex('roles_office_scope_key_uq')
+      .on(t.tenantId, t.officeId, t.key)
+      .where(sql`${t.officeId} IS NOT NULL`),
     index('roles_tenant_id_idx').on(t.tenantId),
+    index('roles_office_id_idx').on(t.officeId),
   ],
 );
 
