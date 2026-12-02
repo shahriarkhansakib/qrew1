@@ -89,15 +89,15 @@ export function AdminMfaGate({ user, roleKey }: AdminMfaGateProps) {
   return (
     <div
       data-workspace="platform"
-      className="min-h-screen bg-[var(--qrew-bg)] text-[var(--qrew-text)]"
+      className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]"
     >
-      <header className="border-b border-[var(--qrew-border)] bg-[var(--qrew-bg)]/95 backdrop-blur-md">
+      <header className="border-b border-[var(--border-default)] bg-[var(--bg-canvas)]/95 backdrop-blur-md">
         <div className="mx-auto flex min-h-[60px] max-w-4xl flex-wrap items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-3">
             <BrandMark subtitle="Platform Security Gate" />
-            <div className="hidden h-6 w-px bg-[var(--qrew-border)] sm:block" />
-            <div className="text-xs text-[var(--qrew-muted)]" data-testid="admin-user-email">
-              Signed in as <strong className="text-[var(--qrew-text)]">{user.email}</strong> ·{' '}
+            <div className="hidden h-6 w-px bg-[var(--border-default)] sm:block" />
+            <div className="text-xs text-[var(--text-muted)]" data-testid="admin-user-email">
+              Signed in as <strong className="text-[var(--text-primary)]">{user.email}</strong> ·{' '}
               <StatusBadge value={roleKey} testId="admin-role-badge" />
             </div>
           </div>
@@ -114,16 +114,16 @@ export function AdminMfaGate({ user, roleKey }: AdminMfaGateProps) {
 
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <section className="qrew-card-surface overflow-hidden" data-testid="admin-mfa-gate">
-          <div className="border-b border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-6 py-6">
+          <div className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-6 py-6">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] text-[var(--color-warning)]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]">
                 <ShieldAlert className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <h1 className="text-lg font-bold tracking-tight text-[var(--qrew-text)]">
+                <h1 className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
                   Multi-Factor Authentication Required
                 </h1>
-                <p className="mt-1 text-sm leading-relaxed text-[var(--qrew-muted)]">
+                <p className="mt-1 text-sm leading-relaxed text-[var(--text-muted)]">
                   Platform administrators must enable TOTP two-factor authentication before
                   accessing platform controls. Customer workspaces are disabled for platform admin
                   accounts.
@@ -136,8 +136,8 @@ export function AdminMfaGate({ user, roleKey }: AdminMfaGateProps) {
               <div
                 className={`flex items-center gap-2 rounded-md border px-3 py-2 font-medium ${
                   !totpURI
-                    ? 'border-[var(--panel-accent)] bg-[var(--panel-accent-light)] text-[var(--panel-accent)]'
-                    : 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                    ? 'border-[var(--text-link)] bg-[var(--accent-subtle)] text-[var(--text-link)]'
+                    : 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                 }`}
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -146,8 +146,8 @@ export function AdminMfaGate({ user, roleKey }: AdminMfaGateProps) {
               <div
                 className={`flex items-center gap-2 rounded-md border px-3 py-2 font-medium ${
                   totpURI
-                    ? 'border-[var(--panel-accent)] bg-[var(--panel-accent-light)] text-[var(--panel-accent)]'
-                    : 'border-[var(--qrew-border)] bg-[var(--qrew-surface)] text-[var(--qrew-muted)]'
+                    ? 'border-[var(--text-link)] bg-[var(--accent-subtle)] text-[var(--text-link)]'
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                 }`}
               >
                 <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -189,17 +189,17 @@ export function AdminMfaGate({ user, roleKey }: AdminMfaGateProps) {
             ) : (
               <div className="space-y-6">
                 <div className="qrew-nested-surface p-5">
-                  <h2 className="text-sm font-semibold text-[var(--qrew-text)]">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     1. Save authenticator secret &amp; backup codes
                   </h2>
 
                   {secret ? (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-3 py-2">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2">
                       <div className="text-xs">
-                        <span className="text-[var(--qrew-muted)]">Manual setup key: </span>
+                        <span className="text-[var(--text-muted)]">Manual setup key: </span>
                         <code
                           data-testid="mfa-secret"
-                          className="font-mono font-semibold text-[var(--panel-accent)]"
+                          className="font-mono font-semibold text-[var(--text-link)]"
                         >
                           {secret}
                         </code>
@@ -208,14 +208,14 @@ export function AdminMfaGate({ user, roleKey }: AdminMfaGateProps) {
                     </div>
                   ) : null}
 
-                  <div className="mt-3 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-3">
+                  <div className="mt-3 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-[var(--qrew-muted)]">TOTP URI</span>
+                      <span className="text-xs font-medium text-[var(--text-muted)]">TOTP URI</span>
                       <CopyButton value={totpURI} label="Copy URI" />
                     </div>
                     <code
                       data-testid="mfa-totp-uri"
-                      className="block font-mono text-xs break-all text-[var(--qrew-text)]"
+                      className="block font-mono text-xs break-all text-[var(--text-primary)]"
                     >
                       {totpURI}
                     </code>
@@ -224,18 +224,18 @@ export function AdminMfaGate({ user, roleKey }: AdminMfaGateProps) {
                   {backupCodes.length > 0 ? (
                     <div className="mt-4 space-y-2">
                       <div className="flex items-center justify-between">
-                        <strong className="text-xs text-[var(--qrew-text)]">
+                        <strong className="text-xs text-[var(--text-primary)]">
                           Backup recovery codes
                         </strong>
                         <CopyButton value={backupCodes.join('\n')} label="Copy all" />
                       </div>
                       <ul
                         data-testid="mfa-backup-codes"
-                        className="grid grid-cols-2 gap-2 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-3 text-xs"
+                        className="grid grid-cols-2 gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-xs"
                       >
                         {backupCodes.map((code) => (
                           <li key={code}>
-                            <code className="font-mono text-[var(--qrew-text)]">{code}</code>
+                            <code className="font-mono text-[var(--text-primary)]">{code}</code>
                           </li>
                         ))}
                       </ul>

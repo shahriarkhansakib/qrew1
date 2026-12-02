@@ -51,7 +51,7 @@ export function PasswordInput({
         aria-pressed={visible}
         data-testid={toggleTestId ?? `${id}-toggle`}
         onClick={() => setVisible((prev) => !prev)}
-        className="absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--qrew-muted)] transition-colors hover:bg-[var(--qrew-surface-muted)] hover:text-[var(--qrew-text)]"
+        className="absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
       >
         {visible ? (
           <EyeOff className="h-4 w-4" aria-hidden="true" />

@@ -158,7 +158,7 @@ export function PlatformMonitoringPanel({
       subtitle={
         <div className="flex flex-wrap items-center gap-1.5">
           <span>Operator:</span>
-          <strong className="text-[var(--qrew-text)]">{initialUser.email}</strong>
+          <strong className="text-[var(--text-primary)]">{initialUser.email}</strong>
           <StatusBadge value={effectiveRoleKey} />
         </div>
       }
@@ -183,13 +183,13 @@ export function PlatformMonitoringPanel({
         </button>
       }
       sidebarTopSlot={
-        <div className="rounded-md border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-2.5">
-          <div className="text-[10px] font-semibold tracking-wider text-[var(--color-success)] uppercase">
+        <div className="rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-2.5">
+          <div className="text-[10px] font-semibold tracking-wider text-[var(--status-success)] uppercase">
             Live Readiness
           </div>
-          <div className="mt-1 flex items-center justify-between text-xs text-[var(--qrew-text)]">
+          <div className="mt-1 flex items-center justify-between text-xs text-[var(--text-primary)]">
             <span>API / PostgreSQL</span>
-            <span className="font-mono font-semibold text-[var(--color-success)]">
+            <span className="font-mono font-semibold text-[var(--status-success)]">
               {health?.status ?? 'unknown'} / {health?.database ?? 'unknown'}
             </span>
           </div>
@@ -197,14 +197,14 @@ export function PlatformMonitoringPanel({
       }
       sidebarFooterSlot={
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--panel-btn)] text-xs font-bold text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-default)] text-xs font-bold text-white">
             {getInitials(initialUser.name || initialUser.email)}
           </div>
           <div className="min-w-0">
-            <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+            <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
               {initialUser.name}
             </div>
-            <div className="truncate text-[11px] text-[var(--qrew-muted)]">{initialUser.email}</div>
+            <div className="truncate text-[11px] text-[var(--text-muted)]">{initialUser.email}</div>
           </div>
         </div>
       }
@@ -212,7 +212,7 @@ export function PlatformMonitoringPanel({
       {/* Service & Database Readiness KPIs */}
       {activeTab === 'overview' && (
         <section data-testid="system-health-card" className="space-y-3">
-          <h2 className="text-xs font-semibold tracking-[0.8px] text-[var(--qrew-muted)] uppercase">
+          <h2 className="text-xs font-semibold tracking-[0.8px] text-[var(--text-muted)] uppercase">
             Service &amp; Database Readiness
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -260,17 +260,17 @@ export function PlatformMonitoringPanel({
       {/* Tenant Fleet Health */}
       {activeTab === 'fleet' && (
         <section id="fleet" className="qrew-card-surface overflow-hidden">
-          <div className="flex flex-col gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-              <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+              <Building2 className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                 Tenant Fleet Health ({filteredTenants.length})
               </h2>
             </div>
 
             <div className="relative min-w-[200px] sm:w-64">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                 aria-hidden="true"
               />
               <input
@@ -285,7 +285,7 @@ export function PlatformMonitoringPanel({
           </div>
 
           {filteredTenants.length === 0 ? (
-            <p className="px-5 py-8 text-center text-[13px] text-[var(--qrew-muted)]">
+            <p className="px-5 py-8 text-center text-[13px] text-[var(--text-muted)]">
               No tenants provisioned yet.
             </p>
           ) : (
@@ -304,23 +304,23 @@ export function PlatformMonitoringPanel({
                     <th className="px-4 py-2.5">Created</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {filteredTenants.map((tenant) => (
                     <tr key={tenant.id} className="qrew-table-row">
-                      <td className="px-4 py-3 font-semibold text-[var(--qrew-text)]">
+                      <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">
                         {tenant.name}
                       </td>
                       <td className="px-4 py-3">
-                        <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--qrew-muted)]">
+                        <code className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)]">
                           {tenant.slug}
                         </code>
                       </td>
                       <td className="px-4 py-3">
                         <StatusBadge value={tenant.status} />
                       </td>
-                      <td className="px-4 py-3 text-[var(--qrew-text)]">{tenant.memberCount}</td>
-                      <td className="px-4 py-3 text-[var(--qrew-text)]">{tenant.officeCount}</td>
-                      <td className="px-4 py-3 text-xs text-[var(--qrew-muted)]">
+                      <td className="px-4 py-3 text-[var(--text-primary)]">{tenant.memberCount}</td>
+                      <td className="px-4 py-3 text-[var(--text-primary)]">{tenant.officeCount}</td>
+                      <td className="px-4 py-3 text-xs text-[var(--text-muted)]">
                         {new Date(tenant.createdAt).toLocaleDateString()}
                       </td>
                     </tr>

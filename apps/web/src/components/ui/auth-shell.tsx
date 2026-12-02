@@ -24,9 +24,9 @@ export function AuthShell({
   children,
 }: AuthShellProps) {
   return (
-    <div className="grid min-h-screen bg-[var(--qrew-bg)] text-[var(--qrew-text)] lg:grid-cols-[1.02fr_1fr]">
+    <div className="grid min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:grid-cols-[1.02fr_1fr]">
       {/* Left Enterprise Showcase matching wiring.qrew color-coded tier language */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] p-10 lg:flex">
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-[var(--border-default)] bg-[var(--bg-subtle)] p-10 lg:flex">
         <div className="relative z-10 flex items-center justify-between gap-3">
           <BrandMark subtitle="Multi-Tenant SaaS Platform" />
           <div className="qrew-domain-badge">
@@ -36,14 +36,14 @@ export function AuthShell({
         </div>
 
         <div className="relative z-10 max-w-lg space-y-6">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-3 py-1 text-xs font-semibold text-[var(--panel-accent)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--panel-accent)]" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--text-link)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-default)]" />
             <span>{asideBadge}</span>
           </span>
-          <h2 className="text-3xl font-extrabold tracking-[-0.6px] text-[var(--qrew-text)]">
+          <h2 className="text-3xl font-extrabold tracking-[-0.6px] text-[var(--text-primary)]">
             {asideHeadline}
           </h2>
-          <p className="text-[14.5px] leading-relaxed text-[var(--qrew-muted)]">{asideCopy}</p>
+          <p className="text-[14.5px] leading-relaxed text-[var(--text-muted)]">{asideCopy}</p>
 
           <div className="grid gap-3 pt-2">
             <div className="qrew-card-surface flex items-start gap-3 p-3.5">
@@ -51,10 +51,10 @@ export function AuthShell({
                 <LockKeyhole className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-[13.5px] font-semibold text-[var(--qrew-text)]">
+                <div className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                   Platform Scope · Governance
                 </div>
-                <div className="text-xs text-[var(--qrew-muted)]">
+                <div className="text-xs text-[var(--text-muted)]">
                   Dedicated operator plane with TOTP 2FA enforcement and cross-platform audit logs.
                 </div>
               </div>
@@ -65,10 +65,10 @@ export function AuthShell({
                 <Building2 className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-[13.5px] font-semibold text-[var(--qrew-text)]">
+                <div className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                   Tenant Scope · Organization Isolation
                 </div>
-                <div className="text-xs text-[var(--qrew-muted)]">
+                <div className="text-xs text-[var(--text-muted)]">
                   Manage organizations, regional offices, email invitations, and custom RBAC roles.
                 </div>
               </div>
@@ -79,10 +79,10 @@ export function AuthShell({
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-[13.5px] font-semibold text-[var(--qrew-text)]">
+                <div className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                   Office Scope · Branch Operations
                 </div>
-                <div className="text-xs text-[var(--qrew-muted)]">
+                <div className="text-xs text-[var(--text-muted)]">
                   Office-specific permissions, member assignments, and immediate revocation checks.
                 </div>
               </div>
@@ -90,7 +90,7 @@ export function AuthShell({
           </div>
         </div>
 
-        <div className="relative z-10 text-xs text-[var(--qrew-muted)]">
+        <div className="relative z-10 text-xs text-[var(--text-muted)]">
           Qrew Office Operations · Secure by default
         </div>
       </aside>
@@ -112,16 +112,16 @@ export function AuthShell({
 
           <section className="qrew-card-surface p-6 sm:p-8">
             <div className="mb-6 space-y-1.5">
-              <h1 className="text-2xl font-bold tracking-[-0.4px] text-[var(--qrew-text)]">
+              <h1 className="text-2xl font-bold tracking-[-0.4px] text-[var(--text-primary)]">
                 {title}
               </h1>
-              <p className="text-[13px] text-[var(--qrew-muted)]">{subtitle}</p>
+              <p className="text-[13px] text-[var(--text-muted)]">{subtitle}</p>
             </div>
             {children}
           </section>
         </main>
 
-        <footer className="mx-auto w-full max-w-md text-center text-xs text-[var(--qrew-muted)]">
+        <footer className="mx-auto w-full max-w-md text-center text-xs text-[var(--text-muted)]">
           Protected by Qrew same-origin session security
         </footer>
       </div>

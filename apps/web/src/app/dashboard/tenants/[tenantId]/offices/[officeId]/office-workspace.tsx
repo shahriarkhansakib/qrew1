@@ -650,7 +650,7 @@ export function OfficeWorkspace({
       subtitle={
         <div className="flex flex-wrap items-center gap-2">
           <span>
-            Tenant: <strong className="text-[var(--qrew-text)]">{office.tenantName}</strong>
+            Tenant: <strong className="text-[var(--text-primary)]">{office.tenantName}</strong>
           </span>
           <span>· Role:</span>
           <StatusBadge value={office.effectiveRoleKey} testId="active-office-role" />
@@ -659,7 +659,7 @@ export function OfficeWorkspace({
             <span>· ID:</span>
             <code
               data-testid="active-office-id"
-              className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-[11px]"
+              className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px]"
             >
               {office.id}
             </code>
@@ -715,35 +715,35 @@ export function OfficeWorkspace({
         ) : null
       }
       sidebarTopSlot={
-        <div className="space-y-1.5 rounded-md border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] p-2.5">
-          <div className="text-[10px] font-semibold tracking-wider text-[var(--panel-accent)] uppercase">
+        <div className="space-y-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-2.5">
+          <div className="text-[10px] font-semibold tracking-wider text-[var(--text-link)] uppercase">
             Active Office Layer
           </div>
-          <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+          <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
             {office.name}
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs text-[var(--qrew-muted)]">
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
             <code className="truncate font-mono">{office.slug}</code>
             <StatusBadge value={office.effectiveRoleKey} />
           </div>
-          <div className="border-t border-[var(--qrew-border)] pt-1.5 text-[11px] text-[var(--qrew-muted)]">
+          <div className="border-t border-[var(--border-default)] pt-1.5 text-[11px] text-[var(--text-muted)]">
             Parent tenant:{' '}
-            <span className="font-medium text-[var(--qrew-text)]">{office.tenantName}</span>
+            <span className="font-medium text-[var(--text-primary)]">{office.tenantName}</span>
           </div>
         </div>
       }
       sidebarFooterSlot={
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--panel-btn)] text-xs font-bold text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-default)] text-xs font-bold text-white">
             {getInitials(initialUser.name || initialUser.email)}
           </div>
           <div className="min-w-0">
-            <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+            <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
               {initialUser.name}
             </div>
             <div
               data-testid="office-user-email"
-              className="truncate text-[11px] text-[var(--qrew-muted)]"
+              className="truncate text-[11px] text-[var(--text-muted)]"
             >
               {initialUser.email}
             </div>
@@ -815,14 +815,14 @@ export function OfficeWorkspace({
           </section>
 
           <section id="office-settings" className="qrew-card-surface overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
               <div className="flex items-center gap-2.5">
-                <Settings2 className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+                <Settings2 className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
                 <div>
-                  <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                  <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                     Office Settings
                   </h2>
-                  <p className="text-[12.5px] text-[var(--qrew-muted)]">
+                  <p className="text-[12.5px] text-[var(--text-muted)]">
                     Manage profile metadata isolated to this operational branch.
                   </p>
                 </div>
@@ -876,26 +876,28 @@ export function OfficeWorkspace({
               ) : (
                 <div className="grid gap-4 text-sm sm:grid-cols-3">
                   <div>
-                    <div className="text-[11px] font-semibold text-[var(--qrew-muted)] uppercase">
+                    <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
                       Office Name
                     </div>
-                    <div className="mt-1 font-semibold text-[var(--qrew-text)]">{office.name}</div>
+                    <div className="mt-1 font-semibold text-[var(--text-primary)]">
+                      {office.name}
+                    </div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold text-[var(--qrew-muted)] uppercase">
+                    <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
                       Slug
                     </div>
                     <div className="mt-1">
-                      <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-xs">
+                      <code className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs">
                         {office.slug}
                       </code>
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold text-[var(--qrew-muted)] uppercase">
+                    <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
                       Permissions
                     </div>
-                    <div className="mt-1 text-xs text-[var(--qrew-muted)]">
+                    <div className="mt-1 text-xs text-[var(--text-muted)]">
                       Read-only office view (<code>office:manage</code> required to edit).
                     </div>
                   </div>
@@ -913,36 +915,36 @@ export function OfficeWorkspace({
           className="qrew-card-surface overflow-hidden"
           data-testid="office-members-panel"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
             <div className="flex items-center gap-2.5">
-              <Users className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+              <Users className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
               <div>
-                <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                   Office Members ({filteredOfficeMembers.length})
                 </h2>
-                <p className="text-[12.5px] text-[var(--qrew-muted)]">
+                <p className="text-[12.5px] text-[var(--text-muted)]">
                   Members assigned specifically to {office.name}.
                 </p>
               </div>
             </div>
-            {loading ? <span className="text-xs text-[var(--qrew-muted)]">Syncing...</span> : null}
+            {loading ? <span className="text-xs text-[var(--text-muted)]">Syncing...</span> : null}
           </div>
 
           {canAddMember ? (
-            <div className="border-b border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-nested)] p-5">
+            <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[var(--qrew-text)]">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   Assign tenant member to this office
                 </h3>
                 {canReadTenantMembers && activeTenantMembers.length > 0 ? (
-                  <div className="flex rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-0.5 text-xs">
+                  <div className="flex rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setAssignMode('member')}
                       className={
                         assignMode === 'member'
-                          ? 'rounded-[4px] bg-[var(--panel-btn)] px-2.5 py-1 font-semibold text-white'
-                          : 'rounded-[4px] px-2.5 py-1 font-medium text-[var(--qrew-muted)] hover:text-[var(--qrew-text)]'
+                          ? 'rounded-[4px] bg-[var(--accent-default)] px-2.5 py-1 font-semibold text-white'
+                          : 'rounded-[4px] px-2.5 py-1 font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }
                     >
                       Select member
@@ -952,8 +954,8 @@ export function OfficeWorkspace({
                       onClick={() => setAssignMode('email')}
                       className={
                         assignMode === 'email'
-                          ? 'rounded-[4px] bg-[var(--panel-btn)] px-2.5 py-1 font-semibold text-white'
-                          : 'rounded-[4px] px-2.5 py-1 font-medium text-[var(--qrew-muted)] hover:text-[var(--qrew-text)]'
+                          ? 'rounded-[4px] bg-[var(--accent-default)] px-2.5 py-1 font-semibold text-white'
+                          : 'rounded-[4px] px-2.5 py-1 font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }
                     >
                       By email
@@ -1037,7 +1039,7 @@ export function OfficeWorkspace({
 
           <div className="p-5">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] p-0.5">
+              <div className="flex rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] p-0.5">
                 {(['all', 'active', 'revoked'] as const).map((status) => (
                   <button
                     key={status}
@@ -1045,8 +1047,8 @@ export function OfficeWorkspace({
                     onClick={() => setMemberStatusFilter(status)}
                     className={
                       memberStatusFilter === status
-                        ? 'rounded-[4px] bg-[var(--qrew-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--qrew-text)] shadow-xs'
-                        : 'rounded-[4px] px-2.5 py-1 text-xs font-medium text-[var(--qrew-muted)] hover:text-[var(--qrew-text)]'
+                        ? 'rounded-[4px] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] shadow-xs'
+                        : 'rounded-[4px] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }
                   >
                     {status === 'all' ? 'All' : status}
@@ -1056,7 +1058,7 @@ export function OfficeWorkspace({
 
               <div className="relative min-w-[200px] sm:w-64">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                   aria-hidden="true"
                 />
                 <input
@@ -1071,11 +1073,11 @@ export function OfficeWorkspace({
             </div>
 
             {filteredOfficeMembers.length === 0 ? (
-              <p className="py-6 text-center text-[13px] text-[var(--qrew-muted)]">
+              <p className="py-6 text-center text-[13px] text-[var(--text-muted)]">
                 No members assigned to this office yet.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-[var(--qrew-border)]">
+              <div className="overflow-x-auto rounded-lg border border-[var(--border-default)]">
                 <table
                   className="w-full border-collapse text-left text-[13px]"
                   data-testid="office-members-table"
@@ -1088,7 +1090,7 @@ export function OfficeWorkspace({
                       <th className="px-4 py-2.5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {filteredOfficeMembers.map((member) => (
                       <tr
                         key={member.id}
@@ -1096,10 +1098,10 @@ export function OfficeWorkspace({
                         className="qrew-table-row"
                       >
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-[var(--qrew-text)]">
+                          <div className="font-semibold text-[var(--text-primary)]">
                             {member.userName}
                           </div>
-                          <div className="text-xs text-[var(--qrew-muted)]">{member.userEmail}</div>
+                          <div className="text-xs text-[var(--text-muted)]">{member.userEmail}</div>
                         </td>
                         <td className="px-4 py-3">
                           <div className="space-y-1.5">
@@ -1130,7 +1132,7 @@ export function OfficeWorkspace({
                                   <span
                                     key={cr.id}
                                     data-testid={`office-member-custom-role-${member.userEmail}-${cr.key}`}
-                                    className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--qrew-text)]"
+                                    className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-primary)]"
                                   >
                                     <span>+{cr.name}</span>
                                     {canAssignMemberRole ? (
@@ -1141,7 +1143,7 @@ export function OfficeWorkspace({
                                         onClick={() =>
                                           void handleDetachOfficeCustomRole(member.id, cr.id)
                                         }
-                                        className="rounded p-0.5 text-[var(--qrew-muted)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
+                                        className="rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)]"
                                       >
                                         <X className="h-2.5 w-2.5" aria-hidden="true" />
                                       </button>
@@ -1153,7 +1155,7 @@ export function OfficeWorkspace({
                                     type="button"
                                     data-testid={`add-office-custom-role-${member.userEmail}`}
                                     onClick={() => setManagingAssignmentId(member.id)}
-                                    className="inline-flex items-center gap-0.5 rounded-[4px] border border-dashed border-[var(--qrew-border-strong)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--panel-accent)] transition-colors hover:border-[var(--panel-accent)] hover:bg-[var(--panel-accent-light)]"
+                                    className="inline-flex items-center gap-0.5 rounded-[4px] border border-dashed border-[var(--border-strong)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-link)] transition-colors hover:border-[var(--text-link)] hover:bg-[var(--accent-subtle)]"
                                   >
                                     <Plus className="h-2.5 w-2.5" aria-hidden="true" />
                                     <span>Custom role</span>
@@ -1193,7 +1195,7 @@ export function OfficeWorkspace({
                               Reactivate
                             </button>
                           ) : (
-                            <span className="text-xs text-[var(--qrew-muted)]">—</span>
+                            <span className="text-xs text-[var(--text-muted)]">—</span>
                           )}
                         </td>
                       </tr>
@@ -1213,14 +1215,14 @@ export function OfficeWorkspace({
           className="qrew-card-surface overflow-hidden"
           data-testid="office-roles-panel"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
             <div className="flex items-center gap-2.5">
-              <Shield className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+              <Shield className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
               <div>
-                <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                   Office Roles ({officeRoles.length})
                 </h2>
-                <p className="text-[12.5px] text-[var(--qrew-muted)]">
+                <p className="text-[12.5px] text-[var(--text-muted)]">
                   Roles scoped exclusively to office operations and access control.
                 </p>
               </div>
@@ -1230,7 +1232,7 @@ export function OfficeWorkspace({
           <div className="grid gap-5 p-5 xl:grid-cols-12">
             {canCreateRole ? (
               <div className="qrew-nested-surface p-4 xl:col-span-5">
-                <h3 className="mb-3 text-sm font-semibold text-[var(--qrew-text)]">
+                <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
                   Create office custom role
                 </h3>
                 <form onSubmit={handleCreateOfficeRole} className="space-y-3.5">
@@ -1279,11 +1281,11 @@ export function OfficeWorkspace({
                       placeholder="Filter office permissions..."
                       className="qrew-input text-xs"
                     />
-                    <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-2.5">
+                    <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5">
                       {filteredPermissions.slice(0, 60).map((perm) => (
                         <label
                           key={perm.key}
-                          className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs text-[var(--qrew-text)] hover:bg-[var(--qrew-surface-muted)]"
+                          className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                         >
                           <input
                             type="checkbox"
@@ -1317,7 +1319,7 @@ export function OfficeWorkspace({
             ) : null}
 
             <div className={canCreateRole ? 'space-y-4 xl:col-span-7' : 'space-y-4 xl:col-span-12'}>
-              <div className="overflow-x-auto rounded-lg border border-[var(--qrew-border)]">
+              <div className="overflow-x-auto rounded-lg border border-[var(--border-default)]">
                 <table
                   className="w-full border-collapse text-left text-[13px]"
                   data-testid="office-roles-table"
@@ -1330,7 +1332,7 @@ export function OfficeWorkspace({
                       <th className="px-4 py-2.5 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {officeRoles.map((role) => {
                       const isOwnedByThisOffice = !role.isSystem && role.officeId === office.id;
                       return (
@@ -1340,14 +1342,16 @@ export function OfficeWorkspace({
                           className="qrew-table-row"
                         >
                           <td className="px-4 py-3">
-                            <div className="font-semibold text-[var(--qrew-text)]">{role.name}</div>
-                            <div className="text-xs text-[var(--qrew-muted)]">
-                              <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono">
+                            <div className="font-semibold text-[var(--text-primary)]">
+                              {role.name}
+                            </div>
+                            <div className="text-xs text-[var(--text-muted)]">
+                              <code className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono">
                                 {role.key}
                               </code>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-xs text-[var(--qrew-muted)]">
+                          <td className="px-4 py-3 text-xs text-[var(--text-muted)]">
                             {role.isSystem
                               ? 'System preset'
                               : role.officeId === office.id
@@ -1355,7 +1359,7 @@ export function OfficeWorkspace({
                                 : 'Tenant-wide template'}
                           </td>
                           <td className="px-4 py-3">
-                            <span className="inline-flex items-center rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--panel-accent)]">
+                            <span className="inline-flex items-center rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-link)]">
                               {role.permissions.length} perms
                             </span>
                           </td>
@@ -1389,7 +1393,7 @@ export function OfficeWorkspace({
                                 ) : null}
                               </div>
                             ) : (
-                              <span className="text-xs text-[var(--qrew-muted)]">—</span>
+                              <span className="text-xs text-[var(--text-muted)]">—</span>
                             )}
                           </td>
                         </tr>
@@ -1400,8 +1404,8 @@ export function OfficeWorkspace({
               </div>
 
               {editingRole ? (
-                <div className="rounded-lg border border-[var(--panel-accent)] bg-[var(--panel-accent-light)] p-4">
-                  <h4 className="mb-3 text-sm font-semibold text-[var(--qrew-text)]">
+                <div className="rounded-lg border border-[var(--text-link)] bg-[var(--accent-subtle)] p-4">
+                  <h4 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
                     Edit office role: <code className="font-mono">{editingRole.key}</code>
                   </h4>
                   <div className="mb-3 space-y-1">
@@ -1416,11 +1420,11 @@ export function OfficeWorkspace({
                       className="qrew-input"
                     />
                   </div>
-                  <div className="mb-3 max-h-40 space-y-1 overflow-y-auto rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-2.5">
+                  <div className="mb-3 max-h-40 space-y-1 overflow-y-auto rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5">
                     {eligibleOfficePermissions.slice(0, 60).map((perm) => (
                       <label
                         key={perm.key}
-                        className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs text-[var(--qrew-text)] hover:bg-[var(--qrew-surface-muted)]"
+                        className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                       >
                         <input
                           type="checkbox"

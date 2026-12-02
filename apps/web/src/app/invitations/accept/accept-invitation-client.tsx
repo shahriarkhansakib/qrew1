@@ -57,7 +57,7 @@ export function AcceptInvitationClient({ token, currentUser }: AcceptInvitationC
         />
       ) : !currentUser ? (
         <div className="space-y-4">
-          <div className="qrew-nested-surface p-4 text-sm text-[var(--qrew-muted)]">
+          <div className="qrew-nested-surface p-4 text-sm text-[var(--text-muted)]">
             Sign in or create a Qrew account with the invited email address to accept this
             invitation.
           </div>
@@ -72,10 +72,10 @@ export function AcceptInvitationClient({ token, currentUser }: AcceptInvitationC
         </div>
       ) : accepted ? (
         <div data-testid="invitation-accepted-banner" className="space-y-4">
-          <div className="rounded-lg border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-4 text-sm text-[var(--qrew-text)]">
+          <div className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 text-sm text-[var(--text-primary)]">
             <div className="flex items-start gap-2.5">
               <CheckCircle2
-                className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-success)]"
+                className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-success)]"
                 aria-hidden="true"
               />
               <div>
@@ -92,8 +92,8 @@ export function AcceptInvitationClient({ token, currentUser }: AcceptInvitationC
       ) : (
         <div className="space-y-4">
           <div className="qrew-nested-surface flex items-center justify-between px-4 py-3 text-sm">
-            <span className="text-[var(--qrew-muted)]">Signed in as</span>
-            <strong className="text-[var(--qrew-text)]">{currentUser.email}</strong>
+            <span className="text-[var(--text-muted)]">Signed in as</span>
+            <strong className="text-[var(--text-primary)]">{currentUser.email}</strong>
           </div>
 
           {errorMessage ? (

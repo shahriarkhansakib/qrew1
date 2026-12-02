@@ -109,13 +109,13 @@ test('completes universal registration, creates Tenant A -> returns to Hub -> cr
     // Light / Dark theme toggle persists across reload and restores cleanly
     const themeToggle = pageA.getByTestId('theme-toggle-btn');
     await expect(themeToggle).toBeVisible();
-    await expect(pageA.locator('html')).not.toHaveClass(/\bdark\b/);
+    await expect(pageA.locator('html')).toHaveAttribute('data-mode', 'light');
     await themeToggle.click();
-    await expect(pageA.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(pageA.locator('html')).toHaveAttribute('data-mode', 'dark');
     await pageA.reload();
-    await expect(pageA.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(pageA.locator('html')).toHaveAttribute('data-mode', 'dark');
     await pageA.getByTestId('theme-toggle-btn').click();
-    await expect(pageA.locator('html')).not.toHaveClass(/\bdark\b/);
+    await expect(pageA.locator('html')).toHaveAttribute('data-mode', 'light');
 
     // Auth pages expose a clear Back to home button and working password eye toggle
     await pageA.getByRole('link', { name: 'Sign in' }).click();

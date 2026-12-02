@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
         </div>
 
         <h1>Reset your password</h1>
-        <p style={{ color: 'var(--muted)', fontSize: '0.95rem' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
           Enter your email address and we will send you a link to set a new password.
         </p>
 

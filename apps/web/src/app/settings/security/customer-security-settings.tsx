@@ -353,7 +353,7 @@ function SecuritySettingsContent({ initialUser }: CustomerSecuritySettingsProps)
             </span>
           </div>
 
-          <p style={{ color: 'var(--muted)', fontSize: '0.9rem', marginTop: 0 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 0 }}>
             Protect your Qrew account with a TOTP authenticator app and single-use backup codes.
           </p>
 
@@ -380,7 +380,10 @@ function SecuritySettingsContent({ initialUser }: CustomerSecuritySettingsProps)
               </form>
             ) : (
               <div style={{ display: 'grid', gap: '1rem' }}>
-                <div className="qrew-card" style={{ marginBottom: 0, background: 'var(--bg)' }}>
+                <div
+                  className="qrew-card"
+                  style={{ marginBottom: 0, background: 'var(--bg-canvas)' }}
+                >
                   <h3 style={{ marginTop: 0, fontSize: '1rem' }}>
                     1. Add key to your authenticator app
                   </h3>
@@ -457,13 +460,16 @@ function SecuritySettingsContent({ initialUser }: CustomerSecuritySettingsProps)
           ) : (
             <div style={{ display: 'grid', gap: '1.25rem' }}>
               {regeneratedCodes.length > 0 ? (
-                <div className="qrew-card" style={{ marginBottom: 0, background: 'var(--bg)' }}>
+                <div
+                  className="qrew-card"
+                  style={{ marginBottom: 0, background: 'var(--bg-canvas)' }}
+                >
                   <strong style={{ fontSize: '0.9rem' }}>Your current backup recovery codes</strong>
                   <p
                     style={{
                       margin: '0.25rem 0 0.5rem',
                       fontSize: '0.85rem',
-                      color: 'var(--muted)',
+                      color: 'var(--text-muted)',
                     }}
                   >
                     Store these somewhere safe. Each code can be used once if you lose access to
@@ -520,7 +526,9 @@ function SecuritySettingsContent({ initialUser }: CustomerSecuritySettingsProps)
                 </button>
               </form>
 
-              <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: 0 }} />
+              <hr
+                style={{ border: 'none', borderTop: '1px solid var(--border-default)', margin: 0 }}
+              />
 
               <form
                 onSubmit={handleDisableMfa}
@@ -563,12 +571,12 @@ function SecuritySettingsContent({ initialUser }: CustomerSecuritySettingsProps)
             data-testid="connected-accounts-card"
           >
             <h2 style={{ marginTop: 0 }}>Connected Accounts</h2>
-            <p style={{ color: 'var(--muted)', fontSize: '0.9rem', marginTop: 0 }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 0 }}>
               Manage sign-in methods linked to <strong>{initialUser.email}</strong>.
             </p>
 
             {!accountsLoaded ? (
-              <p style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
+              <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
                 Loading connected accounts...
               </p>
             ) : (
@@ -579,13 +587,13 @@ function SecuritySettingsContent({ initialUser }: CustomerSecuritySettingsProps)
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '0.75rem',
-                    border: '1px solid var(--border)',
+                    border: '1px solid var(--border-default)',
                     borderRadius: '6px',
                   }}
                 >
                   <div>
                     <strong>Email & Password</strong>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                       {hasCredentialAccount ? 'Enabled' : 'Not set'}
                     </div>
                   </div>
@@ -601,14 +609,14 @@ function SecuritySettingsContent({ initialUser }: CustomerSecuritySettingsProps)
                     alignItems: 'center',
                     gap: '0.75rem',
                     padding: '0.75rem',
-                    border: '1px solid var(--border)',
+                    border: '1px solid var(--border-default)',
                     borderRadius: '6px',
                     flexWrap: 'wrap',
                   }}
                 >
                   <div>
                     <strong>Google</strong>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                       {googleAccount ? 'Linked to this Qrew account' : 'Not linked'}
                     </div>
                   </div>
@@ -641,7 +649,7 @@ function SecuritySettingsContent({ initialUser }: CustomerSecuritySettingsProps)
                 </div>
 
                 {googleAccount && accounts.length <= 1 ? (
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                     Set a password via <Link href="/forgot-password">password reset</Link> before
                     disconnecting Google.
                   </p>
@@ -702,7 +710,7 @@ function SecuritySettingsContent({ initialUser }: CustomerSecuritySettingsProps)
               </form>
             ) : (
               <div style={{ display: 'grid', gap: '0.75rem' }}>
-                <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--muted)' }}>
+                <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
                   You sign in with Google and do not have a password set yet.
                 </p>
                 <Link href="/forgot-password" className="qrew-btn qrew-btn-secondary">

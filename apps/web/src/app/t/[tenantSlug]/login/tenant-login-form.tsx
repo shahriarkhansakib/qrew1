@@ -159,7 +159,7 @@ export function TenantLoginForm({ tenant, showDemoCredentials }: TenantLoginForm
               <Link
                 href={`/t/${tenant.slug}/forgot-password`}
                 data-testid="tenant-forgot-password-link"
-                className="text-xs font-medium text-[var(--panel-accent)] hover:underline"
+                className="text-xs font-medium text-[var(--text-link)] hover:underline"
               >
                 Forgot password?
               </Link>
@@ -188,18 +188,18 @@ export function TenantLoginForm({ tenant, showDemoCredentials }: TenantLoginForm
 
         {demoMembers.length > 0 ? (
           <div className="qrew-nested-surface space-y-2.5 p-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--qrew-text)]">
-              <Sparkles className="h-3.5 w-3.5 text-[var(--panel-accent)]" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+              <Sparkles className="h-3.5 w-3.5 text-[var(--text-link)]" aria-hidden="true" />
               <span>Demo members in {tenant.name}</span>
             </div>
             <div className="space-y-2">
               {demoMembers.map((demo) => (
                 <div
                   key={demo.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-2.5 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-2"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--qrew-text)]">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)]">
                       {demo.layer === 'tenant' ? (
                         <Building2 className="h-3 w-3 text-[#7c3aed]" aria-hidden="true" />
                       ) : (
@@ -207,7 +207,7 @@ export function TenantLoginForm({ tenant, showDemoCredentials }: TenantLoginForm
                       )}
                       <span>{demo.role}</span>
                     </div>
-                    <div className="truncate font-mono text-[11px] text-[var(--qrew-muted)]">
+                    <div className="truncate font-mono text-[11px] text-[var(--text-muted)]">
                       {demo.email}
                     </div>
                   </div>
@@ -232,7 +232,7 @@ export function TenantLoginForm({ tenant, showDemoCredentials }: TenantLoginForm
                         setPassword(DEMO_PASSWORD);
                         void performLogin(demo.email, DEMO_PASSWORD);
                       }}
-                      className="qrew-btn-compact border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] text-[var(--panel-accent)]"
+                      className="qrew-btn-compact border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--text-link)]"
                     >
                       Launch
                     </button>
@@ -243,9 +243,9 @@ export function TenantLoginForm({ tenant, showDemoCredentials }: TenantLoginForm
           </div>
         ) : null}
 
-        <div className="border-t border-[var(--qrew-border-subtle)] pt-4 text-center text-xs text-[var(--qrew-muted)]">
+        <div className="border-t border-[var(--border-subtle)] pt-4 text-center text-xs text-[var(--text-muted)]">
           Tenant owner or universal platform user?{' '}
-          <Link href="/login" className="font-semibold text-[var(--panel-accent)] hover:underline">
+          <Link href="/login" className="font-semibold text-[var(--text-link)] hover:underline">
             Sign in on Qrew Main Platform
           </Link>
         </div>

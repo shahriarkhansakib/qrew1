@@ -20,15 +20,15 @@ interface AuditLogTableProps {
 function getActionBadgeStyle(action: string): string {
   const lower = action.toLowerCase();
   if (lower.includes('create') || lower.includes('accept') || lower.includes('activate')) {
-    return 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]';
+    return 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]';
   }
   if (lower.includes('delete') || lower.includes('revoke') || lower.includes('remove')) {
-    return 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]';
+    return 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]';
   }
   if (lower.includes('status') || lower.includes('suspend')) {
-    return 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border-[var(--color-warning-border)]';
+    return 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]';
   }
-  return 'bg-[var(--color-info-bg)] text-[var(--color-info)] border-[var(--color-info-border)]';
+  return 'bg-[var(--status-info-bg)] text-[var(--status-info)] border-[var(--status-info-border)]';
 }
 
 export function AuditLogTable({
@@ -58,16 +58,16 @@ export function AuditLogTable({
 
   return (
     <section className="qrew-card-surface overflow-hidden" data-testid={sectionTestId}>
-      <div className="flex flex-col gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-            <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+            <Activity className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
               {title} ({filteredLogs.length})
             </h2>
           </div>
           {description ? (
-            <p className="mt-0.5 text-[12.5px] text-[var(--qrew-muted)]">{description}</p>
+            <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">{description}</p>
           ) : null}
         </div>
 
@@ -88,7 +88,7 @@ export function AuditLogTable({
 
           <div className="relative min-w-[220px] flex-1 sm:w-64 sm:flex-none">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--qrew-muted)]"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
               aria-hidden="true"
             />
             <input
@@ -104,11 +104,11 @@ export function AuditLogTable({
       </div>
 
       {restrictedMessage ? (
-        <div className="px-5 py-8 text-center text-[13px] text-[var(--qrew-muted)]">
+        <div className="px-5 py-8 text-center text-[13px] text-[var(--text-muted)]">
           {restrictedMessage}
         </div>
       ) : filteredLogs.length === 0 ? (
-        <div className="px-5 py-8 text-center text-[13px] text-[var(--qrew-muted)]">
+        <div className="px-5 py-8 text-center text-[13px] text-[var(--text-muted)]">
           No matching audit events.
         </div>
       ) : (
@@ -124,14 +124,14 @@ export function AuditLogTable({
                 <th className="px-4 py-2.5">Metadata</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {filteredLogs.map((entry) => (
                 <tr
                   key={entry.id}
                   data-testid={`audit-row-${entry.action}`}
                   className="qrew-table-row"
                 >
-                  <td className="px-4 py-3 text-xs whitespace-nowrap text-[var(--qrew-muted)]">
+                  <td className="px-4 py-3 text-xs whitespace-nowrap text-[var(--text-muted)]">
                     {new Date(entry.createdAt).toLocaleString()}
                   </td>
                   <td className="px-4 py-3">
@@ -144,16 +144,16 @@ export function AuditLogTable({
                       {entry.action}
                     </code>
                   </td>
-                  <td className="px-4 py-3 text-xs text-[var(--qrew-text)]">
+                  <td className="px-4 py-3 text-xs text-[var(--text-primary)]">
                     {entry.actorEmail ?? entry.actorUserId ?? 'system'}
                   </td>
                   <td className="px-4 py-3 text-xs">
-                    <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--qrew-muted)]">
+                    <code className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
                       {entry.targetType}
                     </code>
                   </td>
-                  <td className="max-w-xs px-4 py-3 text-xs break-words text-[var(--qrew-muted)]">
-                    <code className="inline-block rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-[11px]">
+                  <td className="max-w-xs px-4 py-3 text-xs break-words text-[var(--text-muted)]">
+                    <code className="inline-block rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px]">
                       {JSON.stringify(entry.metadata)}
                     </code>
                   </td>

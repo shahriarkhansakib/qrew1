@@ -58,7 +58,7 @@ function VerifyEmailContent() {
         </div>
 
         <h1>Resend verification email</h1>
-        <p style={{ color: 'var(--muted)', fontSize: '0.95rem' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
           Enter your email address to receive a fresh account verification link.
         </p>
 

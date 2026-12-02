@@ -231,7 +231,7 @@ export function TenantMonitoringPanel({
       subtitle={
         <>
           <span>Signed in as</span>
-          <strong className="text-[var(--qrew-text)]">{initialUser.email}</strong>
+          <strong className="text-[var(--text-primary)]">{initialUser.email}</strong>
           {lastUpdatedAt ? (
             <span>· Last synced {new Date(lastUpdatedAt).toLocaleTimeString()}</span>
           ) : null}
@@ -273,14 +273,14 @@ export function TenantMonitoringPanel({
       }
       sidebarTopSlot={
         selectedTenant ? (
-          <div className="rounded-md border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] p-2.5">
-            <div className="text-[10px] font-semibold tracking-wider text-[var(--panel-accent)] uppercase">
+          <div className="rounded-md border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-2.5">
+            <div className="text-[10px] font-semibold tracking-wider text-[var(--text-link)] uppercase">
               Monitored Tenant
             </div>
-            <div className="mt-0.5 truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+            <div className="mt-0.5 truncate text-[13px] font-semibold text-[var(--text-primary)]">
               {selectedTenant.name}
             </div>
-            <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--qrew-muted)]">
+            <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
               <code className="truncate font-mono">{selectedTenant.slug}</code>
               <StatusBadge value={selectedTenant.roleKey} />
             </div>
@@ -289,14 +289,14 @@ export function TenantMonitoringPanel({
       }
       sidebarFooterSlot={
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--panel-btn)] text-xs font-bold text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-default)] text-xs font-bold text-white">
             {getInitials(initialUser.name || initialUser.email)}
           </div>
           <div className="min-w-0">
-            <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+            <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
               {initialUser.name}
             </div>
-            <div className="truncate text-[11px] text-[var(--qrew-muted)]">{initialUser.email}</div>
+            <div className="truncate text-[11px] text-[var(--text-muted)]">{initialUser.email}</div>
           </div>
         </div>
       }
@@ -307,11 +307,11 @@ export function TenantMonitoringPanel({
 
       {tenants.length === 0 ? (
         <section className="qrew-card-surface p-8 text-center">
-          <p className="text-sm text-[var(--qrew-muted)]">
+          <p className="text-sm text-[var(--text-muted)]">
             No active tenants yet. Create or accept an invitation in your{' '}
             <Link
               href={workspaceHref}
-              className="font-semibold text-[var(--panel-accent)] hover:underline"
+              className="font-semibold text-[var(--text-link)] hover:underline"
             >
               workspace dashboard
             </Link>{' '}
@@ -342,10 +342,10 @@ export function TenantMonitoringPanel({
               </div>
 
               {selectedTenant ? (
-                <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--qrew-muted)]">
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
                   <div className="flex items-center gap-1.5">
                     <span>Tenant ID:</span>
-                    <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-[11px]">
+                    <code className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px]">
                       {selectedTenant.id}
                     </code>
                     <CopyButton value={selectedTenant.id} ariaLabel="Copy monitored tenant ID" />
@@ -367,7 +367,7 @@ export function TenantMonitoringPanel({
           {activeTab === 'overview' && (
             <>
               <section data-testid="tenant-monitoring-kpis" className="space-y-3">
-                <h2 className="text-xs font-semibold tracking-[0.8px] text-[var(--qrew-muted)] uppercase">
+                <h2 className="text-xs font-semibold tracking-[0.8px] text-[var(--text-muted)] uppercase">
                   Live Authorization &amp; Tenancy Telemetry
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -416,23 +416,23 @@ export function TenantMonitoringPanel({
 
               {/* Office Coverage & Assignments */}
               <section className="qrew-card-surface overflow-hidden">
-                <div className="flex items-center gap-2 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+                <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] px-5 py-4">
                   <MapPin
                     className="h-4 w-4 text-[#0f766e] dark:text-[#2dd4bf]"
                     aria-hidden="true"
                   />
-                  <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                  <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                     Office Coverage &amp; Member Assignments
                   </h2>
                 </div>
 
                 {loading && offices.length === 0 ? (
                   <div className="space-y-3 p-5" aria-busy="true">
-                    <div className="h-10 animate-pulse rounded-md bg-[var(--qrew-surface-muted)]" />
-                    <div className="h-10 animate-pulse rounded-md bg-[var(--qrew-surface-muted)]" />
+                    <div className="h-10 animate-pulse rounded-md bg-[var(--bg-subtle)]" />
+                    <div className="h-10 animate-pulse rounded-md bg-[var(--bg-subtle)]" />
                   </div>
                 ) : offices.length === 0 ? (
-                  <div className="px-5 py-8 text-center text-[13px] text-[var(--qrew-muted)]">
+                  <div className="px-5 py-8 text-center text-[13px] text-[var(--text-muted)]">
                     No offices created yet.
                   </div>
                 ) : (
@@ -449,7 +449,7 @@ export function TenantMonitoringPanel({
                           <th className="px-4 py-2.5">Assigned Members</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
                         {offices.map((office) => {
                           const assigned = members.flatMap((m) =>
                             m.officeAssignments
@@ -462,20 +462,20 @@ export function TenantMonitoringPanel({
                           );
                           return (
                             <tr key={office.id} className="qrew-table-row">
-                              <td className="px-4 py-3 font-semibold text-[var(--qrew-text)]">
+                              <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">
                                 <Link
                                   href={
                                     portalSlug
                                       ? `/t/${portalSlug}/offices/${office.id}`
                                       : `/dashboard/tenants/${selectedTenant?.id ?? ''}/offices/${office.id}`
                                   }
-                                  className="text-[var(--panel-accent)] hover:underline"
+                                  className="text-[var(--text-link)] hover:underline"
                                 >
                                   {office.name}
                                 </Link>
                               </td>
                               <td className="px-4 py-3">
-                                <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--qrew-muted)]">
+                                <code className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)]">
                                   {office.slug}
                                 </code>
                               </td>
@@ -484,7 +484,7 @@ export function TenantMonitoringPanel({
                               </td>
                               <td className="px-4 py-3">
                                 {assigned.length === 0 ? (
-                                  <span className="text-xs text-[var(--qrew-muted)]">
+                                  <span className="text-xs text-[var(--text-muted)]">
                                     No active assignments
                                   </span>
                                 ) : (
@@ -492,12 +492,12 @@ export function TenantMonitoringPanel({
                                     {assigned.map((item) => (
                                       <span
                                         key={item.id}
-                                        className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-2 py-0.5 text-xs"
+                                        className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs"
                                       >
-                                        <span className="font-medium text-[var(--qrew-text)]">
+                                        <span className="font-medium text-[var(--text-primary)]">
                                           {item.email}
                                         </span>
-                                        <code className="font-mono text-[11px] text-[var(--panel-accent)]">
+                                        <code className="font-mono text-[11px] text-[var(--text-link)]">
                                           ({item.roleKey})
                                         </code>
                                       </span>
@@ -538,10 +538,10 @@ export function TenantMonitoringPanel({
           {/* Permission Catalog Explorer */}
           {activeTab === 'catalog' && (
             <section id="permission-catalog" className="qrew-card-surface overflow-hidden">
-              <div className="flex flex-col gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-                  <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                  <BookOpen className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+                  <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                     Permission Catalog Explorer ({filteredPermissions.length})
                   </h2>
                 </div>
@@ -563,7 +563,7 @@ export function TenantMonitoringPanel({
 
                   <div className="relative min-w-[220px] flex-1 sm:w-64 sm:flex-none">
                     <Search
-                      className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--qrew-muted)]"
+                      className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
                       aria-hidden="true"
                     />
                     <input
@@ -592,26 +592,26 @@ export function TenantMonitoringPanel({
                       <th className="px-4 py-2.5">Description</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {filteredPermissions.slice(0, 100).map((perm) => (
                       <tr key={perm.id} className="qrew-table-row">
                         <td className="px-4 py-2.5 text-xs">
-                          <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono">
+                          <code className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono">
                             {perm.catalogCode}
                           </code>
                         </td>
                         <td className="px-4 py-2.5 text-xs">
-                          <code className="font-mono font-semibold text-[var(--panel-accent)]">
+                          <code className="font-mono font-semibold text-[var(--text-link)]">
                             {perm.key}
                           </code>
                         </td>
                         <td className="px-4 py-2.5">
                           <StatusBadge value={perm.scopeType} />
                         </td>
-                        <td className="px-4 py-2.5 text-xs font-medium text-[var(--qrew-text)]">
+                        <td className="px-4 py-2.5 text-xs font-medium text-[var(--text-primary)]">
                           {perm.moduleKey}
                         </td>
-                        <td className="px-4 py-2.5 text-xs text-[var(--qrew-muted)]">
+                        <td className="px-4 py-2.5 text-xs text-[var(--text-muted)]">
                           {perm.description}
                         </td>
                       </tr>

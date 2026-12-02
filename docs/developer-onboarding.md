@@ -12,6 +12,7 @@ Welcome to Qrew. Follow these exact steps to get the full modular monolith (Post
 - **pnpm:** `12.6.0` (pinned in root `package.json` via `"packageManager": "pnpm@12.6.0"`, recommended via Corepack or standalone installer)
 - **Docker & Docker Compose:** Docker Engine / Docker Desktop capable of running PostgreSQL 18 and Mailpit
 - **Git:** `2.x+` (on Windows, ensure **Git Bash** `sh.exe` is installed so Husky hooks execute cleanly)
+- **Antigravity Frontend Plugin (Recommended):** Contributors doing frontend work in Antigravity should install `modern-web-guidance` from the Agent Marketplace so their agent follows modern HTML/CSS/browser API practices alongside [`.agents/rules/ui-design-and-motion.md`](../.agents/rules/ui-design-and-motion.md) and [`.agents/rules/theme-tokens-and-scoping.md`](../.agents/rules/theme-tokens-and-scoping.md).
 
 Verify local prerequisites:
 

@@ -77,7 +77,7 @@ export function AcceptTenantInvitationClient({
     >
       {!token || !preview ? (
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-lg border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-4 text-xs text-[var(--color-danger)]">
+          <div className="flex items-start gap-3 rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-4 text-xs text-[var(--status-danger)]">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div>
               Invitation token is missing, invalid, or expired. Ask an administrator of{' '}
@@ -90,9 +90,9 @@ export function AcceptTenantInvitationClient({
         </div>
       ) : preview.status !== 'pending' ? (
         <div className="space-y-4">
-          <div className="qrew-nested-surface space-y-2 p-4 text-xs text-[var(--qrew-muted)]">
+          <div className="qrew-nested-surface space-y-2 p-4 text-xs text-[var(--text-muted)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-[var(--qrew-text)]">{preview.email}</span>
+              <span className="font-semibold text-[var(--text-primary)]">{preview.email}</span>
               <StatusBadge value={preview.status} />
             </div>
             <p>
@@ -106,18 +106,18 @@ export function AcceptTenantInvitationClient({
         </div>
       ) : accepted ? (
         <div className="space-y-4" data-testid="invitation-accepted">
-          <div className="flex items-start gap-3 rounded-lg border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-4">
+          <div className="flex items-start gap-3 rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4">
             <CheckCircle2
-              className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-success)]"
+              className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-success)]"
               aria-hidden="true"
             />
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-[var(--color-success)]">
+              <p className="text-sm font-semibold text-[var(--status-success)]">
                 Welcome to {accepted.tenantName}
               </p>
-              <p className="text-xs text-[var(--qrew-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Your tenant-local member account is ready with role{' '}
-                <code className="font-mono font-semibold text-[var(--qrew-text)]">
+                <code className="font-mono font-semibold text-[var(--text-primary)]">
                   {accepted.roleKey}
                 </code>
                 .
@@ -148,32 +148,33 @@ export function AcceptTenantInvitationClient({
             className="qrew-nested-surface space-y-2.5 p-4 text-xs"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--qrew-text)]">
-                <MailCheck className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                <MailCheck className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
                 <span>Invitation details</span>
               </span>
               <StatusBadge value={preview.status} />
             </div>
-            <div className="grid gap-1 text-[var(--qrew-muted)]">
+            <div className="grid gap-1 text-[var(--text-muted)]">
               <div>
-                Email: <strong className="text-[var(--qrew-text)]">{preview.email}</strong>
+                Email: <strong className="text-[var(--text-primary)]">{preview.email}</strong>
               </div>
               <div>
                 Organization:{' '}
-                <strong className="text-[var(--qrew-text)]">{preview.tenantName}</strong> (
+                <strong className="text-[var(--text-primary)]">{preview.tenantName}</strong> (
                 <code className="font-mono">/t/{preview.tenantSlug}</code>)
               </div>
               <div>
-                Tenant role: <strong className="text-[var(--qrew-text)]">{preview.roleName}</strong>
+                Tenant role:{' '}
+                <strong className="text-[var(--text-primary)]">{preview.roleName}</strong>
               </div>
               {preview.officeName ? (
                 <div>
                   Initial office:{' '}
-                  <strong className="text-[var(--qrew-text)]">{preview.officeName}</strong>
+                  <strong className="text-[var(--text-primary)]">{preview.officeName}</strong>
                 </div>
               ) : null}
             </div>
-            <p className="border-t border-[var(--qrew-border)] pt-2 text-[11px] text-[var(--qrew-muted)]">
+            <p className="border-t border-[var(--border-default)] pt-2 text-[11px] text-[var(--text-muted)]">
               This creates a tenant-local member account strictly inside {preview.tenantName}. Next
               time, sign in at <code className="font-mono">/t/{preview.tenantSlug}/login</code>.
             </p>
