@@ -87,7 +87,7 @@ Canonical business and security vocabulary for Qrew. All modules, API contracts,
 ### 17. Invitation
 - **Canonical definition:** A time-bounded, revocable offer allowing a recipient email address to join a specific **Tenant** (and optionally pre-assigned **Office** and **Role**) after verifying ownership of that email.
 - **Important distinctions:** Not an active **Tenant membership** until accepted and validated server-side; an unaccepted Invitation confers zero Tenant or Office access.
-- **Implementation context:** *Planned onboarding feature* for upcoming membership milestones; not yet added to database migrations.
+- **Implementation context:** `tenant_invitations` table (`modules/tenancy`), invitation use cases (`CreateInvitationUseCase`, `AcceptInvitationUseCase`, `RevokeInvitationUseCase`), and `/invitations/accept` + `/t/[tenantSlug]/invitations/accept` routes.
 
 ### 18. Audit event
 - **Canonical definition:** An immutable record capturing who performed a security-sensitive or state-changing action, within which **Scope**, against what target, and when.
