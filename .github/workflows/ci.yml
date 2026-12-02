@@ -95,4 +95,46 @@ jobs:
         run: pnpm db:reset
 
       - name: Run Playwright E2E vertical slice
-        run: pnpm --filter @qrew/web test:e2e
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          PW_EXTERNAL_SERVERS: '1'
+        run: |
+          set -euo pipefail
+          pnpm --filter @qrew/api exec tsx src/server.ts >/tmp/qrew-api.log 2>&1 </dev/null &
+          API_PID=$!
+          pnpm --filter @qrew/web exec next dev -p 3000 >/tmp/qrew-web.log 2>&1 </dev/null &
+          WEB_PID=$!
+
+          cleanup() {
+            pkill -TERM -P "$API_PID" 2>/dev/null || true
+            pkill -TERM -P "$WEB_PID" 2>/dev/null || true
+            kill -TERM "$API_PID" "$WEB_PID" 2>/dev/null || true
+            sleep 1
+            pkill -KILL -P "$API_PID" 2>/dev/null || true
+            pkill -KILL -P "$WEB_PID" 2>/dev/null || true
+            kill -KILL "$API_PID" "$WEB_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for i in $(seq 1 120); do
+            if curl -fsS http://localhost:8787/api/health >/dev/null && curl -fsS http://localhost:3000 >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$API_PID" 2>/dev/null || ! kill -0 "$WEB_PID" 2>/dev/null; then
+              echo "::error::One of the test servers exited prematurely"
+              tail -n 100 /tmp/qrew-api.log /tmp/qrew-web.log || true
+              exit 1
+            fi
+            sleep 1
+          done
+
+          if ! curl -fsS http://localhost:8787/api/health >/dev/null || ! curl -fsS http://localhost:3000 >/dev/null; then
+            echo "::error::Timed out waiting for API or Web server readiness"
+            tail -n 100 /tmp/qrew-api.log /tmp/qrew-web.log || true
+            exit 1
+          fi
+
+          if ! pnpm --filter @qrew/web test:e2e; then
+            tail -n 100 /tmp/qrew-api.log /tmp/qrew-web.log || true
+            exit 1
+          fi
