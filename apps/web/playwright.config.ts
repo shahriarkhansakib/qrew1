@@ -44,22 +44,27 @@ export default defineConfig({
     baseURL: webUrl,
     trace: 'retain-on-failure',
   },
-  webServer: [
-    {
-      command: 'pnpm --filter @qrew/api dev',
-      cwd: ROOT_DIR,
-      url: `${apiUrl}/api/health`,
-      env: webServerEnv,
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
-    },
-    {
-      command: `pnpm --filter @qrew/web exec next dev -p ${webPort}`,
-      cwd: ROOT_DIR,
-      url: webUrl,
-      env: webServerEnv,
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
-    },
-  ],
+  webServer:
+    process.env.PW_EXTERNAL_SERVERS === '1'
+      ? undefined
+      : [
+          {
+            command: process.env.CI
+              ? 'pnpm --filter @qrew/api exec tsx src/server.ts'
+              : 'pnpm --filter @qrew/api dev',
+            cwd: ROOT_DIR,
+            url: `${apiUrl}/api/health`,
+            env: webServerEnv,
+            reuseExistingServer: !process.env.CI,
+            timeout: 120_000,
+          },
+          {
+            command: `pnpm --filter @qrew/web exec next dev -p ${webPort}`,
+            cwd: ROOT_DIR,
+            url: webUrl,
+            env: webServerEnv,
+            reuseExistingServer: !process.env.CI,
+            timeout: 120_000,
+          },
+        ],
 });
