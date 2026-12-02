@@ -1,53 +1,68 @@
 'use client';
 
 import type {
-  ApiErrorResponse,
   AuthenticatedUserDto,
   PlatformAdminListItemDto,
   PlatformRoleKeyDto,
   PlatformSecuritySettingsDto,
   PlatformStatusDto,
+  PlatformTenantSummaryDto,
 } from '@qrew/contracts';
+import {
+  Activity,
+  ArrowRight,
+  Building2,
+  KeyRound,
+  LayoutDashboard,
+  Search,
+  Server,
+  Shield,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { PasswordInput } from '@/components/password-input';
+import { AppShell, type AppShellNavItem } from '@/components/ui/app-shell';
+import { CopyButton } from '@/components/ui/copy-button';
+import { StatCard } from '@/components/ui/stat-card';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { AlertBanner } from '@/components/ui/toast-banner';
 import { authClient } from '@/lib/auth-client';
+import { extractTotpSecret, getInitials, readApiErrorMessage } from '@/lib/ui-utils';
+
+type PlatformTab = 'overview' | 'security' | 'admins' | 'tenants';
+
+const TAB_TITLES: Record<PlatformTab, string> = {
+  overview: 'Platform Dashboard',
+  security: 'Platform Security & 2FA',
+  admins: 'Platform Administrators',
+  tenants: 'Tenant Oversight',
+};
 
 interface PlatformAdminPanelProps {
   readonly initialUser: AuthenticatedUserDto;
   readonly initialStatus: PlatformStatusDto | null;
   readonly initialAdmins: PlatformAdminListItemDto[];
+  readonly initialTenants: PlatformTenantSummaryDto[];
   readonly initialRequirePlatformMfa: boolean;
   readonly roleKey: PlatformRoleKeyDto;
-}
-
-function extractTotpSecret(totpURI: string): string | null {
-  try {
-    const parsed = new URL(totpURI);
-    return parsed.searchParams.get('secret');
-  } catch {
-    return null;
-  }
-}
-
-async function readErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const payload = (await response.json()) as Partial<ApiErrorResponse>;
-    return payload.error?.message ?? fallback;
-  } catch {
-    return fallback;
-  }
 }
 
 export function PlatformAdminPanel({
   initialUser,
   initialStatus,
   initialAdmins,
+  initialTenants,
   initialRequirePlatformMfa,
   roleKey,
 }: PlatformAdminPanelProps) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<PlatformTab>('overview');
   const [admins, setAdmins] = useState<PlatformAdminListItemDto[]>(initialAdmins);
+  const [tenants, setTenants] = useState<PlatformTenantSummaryDto[]>(initialTenants);
   const [mfaEnabled, setMfaEnabled] = useState(initialUser.mfaEnabled);
   const [requirePlatformMfa, setRequirePlatformMfa] = useState(
     initialStatus?.requirePlatformMfa ?? initialRequirePlatformMfa,
@@ -63,6 +78,9 @@ export function PlatformAdminPanel({
   const [verificationCode, setVerificationCode] = useState('');
   const [disablePassword, setDisablePassword] = useState('');
   const [submittingPersonalMfa, setSubmittingPersonalMfa] = useState(false);
+
+  const [adminSearch, setAdminSearch] = useState('');
+  const [tenantSearch, setTenantSearch] = useState('');
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -88,6 +106,61 @@ export function PlatformAdminPanel({
     }
   }
 
+  async function refreshTenants() {
+    const res = await fetch('/api/v1/platform/tenants', {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    if (res.ok) {
+      const updated = (await res.json()) as PlatformTenantSummaryDto[];
+      setTenants(updated);
+    }
+  }
+
+  async function handleToggleAdminStatus(admin: PlatformAdminListItemDto) {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    const nextStatus = admin.status === 'active' ? 'revoked' : 'active';
+    try {
+      const res = await fetch(`/api/v1/platform/admins/${admin.id}/status`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (!res.ok) {
+        setErrorMessage(await readApiErrorMessage(res, 'Unable to update administrator status'));
+        return;
+      }
+      setSuccessMessage(`Platform admin ${admin.email} is now ${nextStatus}.`);
+      await refreshAdmins();
+    } catch {
+      setErrorMessage('Network error while updating administrator status');
+    }
+  }
+
+  async function handleToggleTenantStatus(tenant: PlatformTenantSummaryDto) {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    const nextStatus = tenant.status === 'active' ? 'suspended' : 'active';
+    try {
+      const res = await fetch(`/api/v1/platform/tenants/${tenant.id}/status`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (!res.ok) {
+        setErrorMessage(await readApiErrorMessage(res, 'Unable to update tenant status'));
+        return;
+      }
+      setSuccessMessage(`Tenant ${tenant.name} is now ${nextStatus}.`);
+      await refreshTenants();
+    } catch {
+      setErrorMessage('Network error while updating tenant status');
+    }
+  }
+
   async function handleTogglePlatformMfa() {
     setSubmittingPolicy(true);
     setErrorMessage(null);
@@ -103,7 +176,7 @@ export function PlatformAdminPanel({
       });
 
       if (!res.ok) {
-        setErrorMessage(await readErrorMessage(res, 'Unable to update platform MFA setting'));
+        setErrorMessage(await readApiErrorMessage(res, 'Unable to update platform MFA setting'));
         return;
       }
 
@@ -224,7 +297,9 @@ export function PlatformAdminPanel({
       });
 
       if (!res.ok) {
-        setErrorMessage(await readErrorMessage(res, 'Unable to provision platform administrator'));
+        setErrorMessage(
+          await readApiErrorMessage(res, 'Unable to provision platform administrator'),
+        );
         return;
       }
 
@@ -238,274 +313,695 @@ export function PlatformAdminPanel({
     }
   }
 
-  return (
-    <main className="qrew-container" data-testid="platform-admin-panel">
-      <header
-        className="qrew-card"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1 style={{ margin: 0 }}>Qrew Platform Admin</h1>
-          <p style={{ margin: '0.25rem 0 0', fontSize: '0.95rem' }} data-testid="admin-user-email">
-            Signed in as <strong>{initialUser.email}</strong> · Role:{' '}
-            <span className="qrew-badge" data-testid="admin-role-badge">
-              {effectiveRoleKey}
-            </span>{' '}
-            · Personal 2FA:{' '}
-            <span className="qrew-badge" data-testid="platform-mfa-status">
-              {mfaEnabled ? 'Enabled' : 'Disabled'}
-            </span>
-          </p>
-        </div>
-        <button type="button" className="qrew-btn qrew-btn-secondary" onClick={handleSignOut}>
-          Sign out
-        </button>
-      </header>
+  const filteredAdmins = admins.filter((admin) => {
+    const q = adminSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      admin.name.toLowerCase().includes(q) ||
+      admin.email.toLowerCase().includes(q) ||
+      admin.roleKey.toLowerCase().includes(q)
+    );
+  });
 
-      {!requirePlatformMfa ? (
-        <div className="qrew-alert-warning" data-testid="mfa-policy-off-banner">
-          Platform-wide 2FA requirement is currently <strong>OFF</strong> (optional). Enable it
-          below whenever enforcement is needed.
+  const filteredTenants = tenants.filter((tenant) => {
+    const q = tenantSearch.trim().toLowerCase();
+    if (!q) return true;
+    return tenant.name.toLowerCase().includes(q) || tenant.slug.toLowerCase().includes(q);
+  });
+
+  const navItems: AppShellNavItem[] = [
+    {
+      key: 'overview',
+      label: 'Platform Overview',
+      testId: 'nav-tab-overview',
+      icon: <LayoutDashboard className="h-[18px] w-[18px]" aria-hidden="true" />,
+      active: activeTab === 'overview',
+      onClick: () => setActiveTab('overview'),
+    },
+    {
+      key: 'security',
+      label: 'Security & 2FA',
+      testId: 'nav-tab-security',
+      icon: <Shield className="h-[18px] w-[18px]" aria-hidden="true" />,
+      active: activeTab === 'security',
+      dividerBefore: true,
+      onClick: () => setActiveTab('security'),
+    },
+    {
+      key: 'admins',
+      label: 'Administrators',
+      testId: 'nav-tab-admins',
+      icon: <Users className="h-[18px] w-[18px]" aria-hidden="true" />,
+      active: activeTab === 'admins',
+      badge: `${admins.length}`,
+      onClick: () => setActiveTab('admins'),
+    },
+    {
+      key: 'tenants',
+      label: 'Tenant Oversight',
+      testId: 'nav-tab-tenants',
+      icon: <Building2 className="h-[18px] w-[18px]" aria-hidden="true" />,
+      active: activeTab === 'tenants',
+      badge: `${tenants.length}`,
+      dividerBefore: true,
+      onClick: () => setActiveTab('tenants'),
+    },
+    {
+      key: 'monitoring',
+      label: 'System Monitoring',
+      href: '/admin/monitoring',
+      icon: <Activity className="h-[18px] w-[18px]" aria-hidden="true" />,
+      testId: 'open-system-monitoring-link',
+      dividerBefore: true,
+    },
+  ];
+
+  const domainSubPath = activeTab === 'overview' ? '' : `/${activeTab}`;
+
+  return (
+    <AppShell
+      testId="platform-admin-panel"
+      workspace="platform"
+      scopeLabel="Platform Admin"
+      domainBadgeText={`app.qrew.com/admin${domainSubPath}`}
+      title={TAB_TITLES[activeTab]}
+      subtitle={
+        <div data-testid="admin-user-email" className="flex flex-wrap items-center gap-1.5">
+          <span>Signed in as</span>
+          <strong className="text-[var(--qrew-text)]">{initialUser.email}</strong>
+          <span>· Role:</span>
+          <StatusBadge value={effectiveRoleKey} testId="admin-role-badge" />
+          <span>· Personal 2FA:</span>
+          <StatusBadge value={mfaEnabled ? 'Enabled' : 'Disabled'} testId="platform-mfa-status" />
         </div>
+      }
+      navItems={navItems}
+      onSignOut={handleSignOut}
+      sidebarTopSlot={
+        <div className="rounded-md border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] p-2.5">
+          <div className="text-[10px] font-semibold tracking-wider text-[var(--panel-accent)] uppercase">
+            Privileged Operator Scope
+          </div>
+          <div className="mt-1 text-[11.5px] leading-snug text-[var(--qrew-muted)]">
+            Platform governance is isolated from customer tenant workspaces.
+          </div>
+        </div>
+      }
+      sidebarFooterSlot={
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--panel-btn)] text-xs font-bold text-white">
+            {getInitials(initialUser.name || initialUser.email)}
+          </div>
+          <div className="min-w-0">
+            <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+              {initialUser.name}
+            </div>
+            <div className="truncate text-[11px] text-[var(--qrew-muted)]">{initialUser.email}</div>
+          </div>
+        </div>
+      }
+    >
+      {!requirePlatformMfa ? (
+        <AlertBanner
+          tone="warning"
+          testId="mfa-policy-off-banner"
+          message={
+            <>
+              Platform-wide 2FA requirement is currently <strong>OFF</strong> (optional). Enable it
+              in Security &amp; 2FA whenever enforcement is needed.
+            </>
+          }
+        />
       ) : null}
 
       {errorMessage ? (
-        <div role="alert" data-testid="platform-admin-error" className="qrew-alert-error">
-          {errorMessage}
-        </div>
+        <AlertBanner
+          tone="error"
+          testId="platform-admin-error"
+          message={errorMessage}
+          onDismiss={() => setErrorMessage(null)}
+        />
       ) : null}
 
       {successMessage ? (
-        <div data-testid="provision-success" className="qrew-alert-success">
-          {successMessage}
+        <AlertBanner
+          tone="success"
+          testId="provision-success"
+          message={successMessage}
+          onDismiss={() => setSuccessMessage(null)}
+        />
+      ) : null}
+
+      {/* 1. PLATFORM OVERVIEW */}
+      {activeTab === 'overview' ? (
+        <div className="space-y-6" data-testid="platform-view-overview">
+          <section id="overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Platform Status"
+              value={initialStatus?.status ?? 'ok'}
+              caption="Core control plane"
+              icon={<Server className="h-[18px] w-[18px]" aria-hidden="true" />}
+              accent="emerald"
+            />
+            <StatCard
+              label="Total Tenants"
+              value={initialStatus?.totalTenants ?? 0}
+              caption={`${tenants.filter((t) => t.status === 'active').length} active organizations`}
+              icon={<Building2 className="h-[18px] w-[18px]" aria-hidden="true" />}
+              testId="platform-total-tenants"
+              accent="panel"
+            />
+            <StatCard
+              label="Platform Admins"
+              value={admins.length}
+              caption={`${admins.filter((a) => a.mfaEnabled).length} MFA enrolled`}
+              icon={<Users className="h-[18px] w-[18px]" aria-hidden="true" />}
+              accent="sky"
+            />
+            <StatCard
+              label="Platform 2FA Policy"
+              value={requirePlatformMfa ? 'Required (ON)' : 'Optional (OFF)'}
+              caption={requirePlatformMfa ? 'Strict operator MFA active' : 'Enforcement paused'}
+              icon={<ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />}
+              testId="platform-mfa-policy-status"
+              accent={requirePlatformMfa ? 'emerald' : 'amber'}
+            />
+          </section>
+
+          <section className="qrew-card-surface p-6">
+            <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+              Control Plane Sections
+            </h2>
+            <p className="mt-1 text-xs text-[var(--qrew-muted)]">
+              Select a section from the sidebar or jump directly below.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab('security')}
+                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+              >
+                <div>
+                  <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                    Security &amp; 2FA
+                  </div>
+                  <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                    Policy &amp; TOTP
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('admins')}
+                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+              >
+                <div>
+                  <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                    Administrators
+                  </div>
+                  <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                    {admins.length} operators
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('tenants')}
+                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+              >
+                <div>
+                  <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                    Tenant Oversight
+                  </div>
+                  <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                    {tenants.length} organizations
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+              </button>
+
+              <Link
+                href="/admin/monitoring"
+                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+              >
+                <div>
+                  <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                    Monitoring
+                  </div>
+                  <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                    Health &amp; Audit
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
         </div>
       ) : null}
 
-      <section className="qrew-card">
-        <h2 style={{ marginTop: 0 }}>Platform Overview</h2>
-        <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Platform Status</div>
-            <strong style={{ fontSize: '1.25rem' }}>{initialStatus?.status ?? 'ok'}</strong>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Total Tenants</div>
-            <strong style={{ fontSize: '1.25rem' }} data-testid="platform-total-tenants">
-              {initialStatus?.totalTenants ?? 0}
-            </strong>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Platform Admins</div>
-            <strong style={{ fontSize: '1.25rem' }}>{admins.length}</strong>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Platform 2FA Policy</div>
-            <strong style={{ fontSize: '1.25rem' }} data-testid="platform-mfa-policy-status">
-              {requirePlatformMfa ? 'Required (ON)' : 'Optional (OFF)'}
-            </strong>
-          </div>
-        </div>
-      </section>
-
-      <section className="qrew-card" data-testid="platform-security-card">
-        <h2 style={{ marginTop: 0 }}>Platform Security & 2FA</h2>
-
-        {isSuperAdmin ? (
-          <div style={{ marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="qrew-btn"
-                data-testid="toggle-platform-mfa-btn"
-                disabled={submittingPolicy}
-                onClick={handleTogglePlatformMfa}
-              >
-                {submittingPolicy
-                  ? 'Updating...'
-                  : requirePlatformMfa
-                    ? 'Turn OFF platform 2FA requirement'
-                    : 'Turn ON platform 2FA requirement'}
-              </button>
+      {/* 2. PLATFORM SECURITY & 2FA */}
+      {activeTab === 'security' ? (
+        <section
+          id="security"
+          className="qrew-card-surface overflow-hidden"
+          data-testid="platform-security-card"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--panel-accent-light)] text-[var(--panel-accent)]">
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                  Platform Security &amp; 2FA
+                </h2>
+                <p className="text-[12.5px] text-[var(--qrew-muted)]">
+                  Manage global platform MFA enforcement and your personal authenticator factor.
+                </p>
+              </div>
             </div>
-            {!requirePlatformMfa && !mfaEnabled ? (
-              <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: 'var(--muted)' }}>
-                Enable your personal 2FA below before turning on platform-wide enforcement so you do
-                not lock yourself out.
-              </p>
-            ) : null}
+            <StatusBadge value={mfaEnabled ? 'Enabled' : 'Disabled'} />
           </div>
-        ) : (
-          <p style={{ marginTop: 0, fontSize: '0.9rem', color: 'var(--muted)' }}>
-            Only a <code>super_admin</code> can toggle platform-wide 2FA enforcement.
-          </p>
-        )}
 
-        <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '1rem 0' }} />
+          <div className="grid gap-5 p-5 lg:grid-cols-2">
+            <div className="qrew-nested-surface p-4">
+              <h3 className="text-sm font-semibold text-[var(--qrew-text)]">
+                Global Enforcement Policy
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--qrew-muted)]">
+                When active, all platform operators must enroll and verify TOTP before unlocking
+                administrative endpoints.
+              </p>
 
-        <h3 style={{ marginTop: 0 }}>Your Personal 2FA</h3>
-        {!mfaEnabled ? (
-          !totpURI ? (
-            <form onSubmit={handleEnablePersonalMfa} className="qrew-form">
-              <div className="qrew-field">
-                <label htmlFor="panel-mfa-password">Confirm password to set up 2FA</label>
-                <PasswordInput
-                  id="panel-mfa-password"
-                  name="setupPassword"
-                  required
-                  autoComplete="current-password"
-                  value={setupPassword}
-                  onChange={setSetupPassword}
+              <div className="mt-4">
+                {isSuperAdmin ? (
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      className="qrew-btn-primary"
+                      data-testid="toggle-platform-mfa-btn"
+                      disabled={submittingPolicy}
+                      onClick={handleTogglePlatformMfa}
+                    >
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {submittingPolicy
+                          ? 'Updating...'
+                          : requirePlatformMfa
+                            ? 'Turn OFF platform 2FA requirement'
+                            : 'Turn ON platform 2FA requirement'}
+                      </span>
+                    </button>
+                    {!requirePlatformMfa && !mfaEnabled ? (
+                      <p className="text-xs text-[var(--color-warning)]">
+                        Enable your personal 2FA first before turning on platform-wide enforcement
+                        so you do not lock yourself out.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-3 py-2 text-xs text-[var(--qrew-muted)]">
+                    Only a <code>super_admin</code> can toggle platform-wide 2FA enforcement.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="qrew-nested-surface p-4">
+              <h3 className="mb-3 text-sm font-semibold text-[var(--qrew-text)]">
+                Your Personal 2FA
+              </h3>
+
+              {!mfaEnabled ? (
+                !totpURI ? (
+                  <form onSubmit={handleEnablePersonalMfa} className="space-y-3">
+                    <div className="space-y-1.5">
+                      <label htmlFor="panel-mfa-password" className="qrew-label">
+                        Confirm password to set up 2FA
+                      </label>
+                      <PasswordInput
+                        id="panel-mfa-password"
+                        name="setupPassword"
+                        required
+                        autoComplete="current-password"
+                        value={setupPassword}
+                        onChange={setSetupPassword}
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="qrew-btn-primary"
+                      disabled={submittingPersonalMfa}
+                    >
+                      {submittingPersonalMfa ? 'Generating key...' : 'Set up personal 2FA'}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="space-y-2 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-3.5 text-xs">
+                      {totpSecret ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span>
+                            Manual setup key:{' '}
+                            <code
+                              data-testid="panel-mfa-secret"
+                              className="font-mono font-semibold text-[var(--panel-accent)]"
+                            >
+                              {totpSecret}
+                            </code>
+                          </span>
+                          <CopyButton value={totpSecret} label="Copy key" />
+                        </div>
+                      ) : null}
+                      <div className="break-all">
+                        <span className="text-[var(--qrew-muted)]">TOTP URI: </span>
+                        <code data-testid="panel-mfa-totp-uri" className="font-mono">
+                          {totpURI}
+                        </code>
+                      </div>
+                      {backupCodes.length > 0 ? (
+                        <div className="text-[var(--qrew-muted)]">
+                          Backup codes: <code className="font-mono">{backupCodes.join(', ')}</code>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <form onSubmit={handleVerifyPersonalMfa} className="space-y-3">
+                      <div className="space-y-1.5">
+                        <label htmlFor="panel-mfa-code" className="qrew-label">
+                          Enter 6-digit verification code
+                        </label>
+                        <input
+                          id="panel-mfa-code"
+                          name="verificationCode"
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          required
+                          value={verificationCode}
+                          onChange={(e) => setVerificationCode(e.target.value)}
+                          placeholder="123456"
+                          className="qrew-input font-mono tracking-widest"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="qrew-btn-primary"
+                        disabled={submittingPersonalMfa}
+                      >
+                        {submittingPersonalMfa ? 'Verifying...' : 'Verify & activate personal 2FA'}
+                      </button>
+                    </form>
+                  </div>
+                )
+              ) : requirePlatformMfa ? (
+                <div className="rounded-md border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-3 text-xs text-[var(--color-success)]">
+                  Personal 2FA is active. Turn off the platform-wide 2FA requirement first before
+                  disabling your personal authenticator.
+                </div>
+              ) : (
+                <form onSubmit={handleDisablePersonalMfa} className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label htmlFor="panel-disable-mfa-password" className="qrew-label">
+                      Confirm password to disable your 2FA
+                    </label>
+                    <PasswordInput
+                      id="panel-disable-mfa-password"
+                      name="disablePassword"
+                      required
+                      autoComplete="current-password"
+                      value={disablePassword}
+                      onChange={setDisablePassword}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="qrew-btn-secondary"
+                    disabled={submittingPersonalMfa}
+                  >
+                    {submittingPersonalMfa ? 'Disabling...' : 'Disable personal 2FA'}
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 3. ADMINISTRATORS */}
+      {activeTab === 'admins' ? (
+        <div id="admins" className="grid gap-5 xl:grid-cols-12" data-testid="platform-view-admins">
+          <section
+            className={`qrew-card-surface overflow-hidden ${isSuperAdmin ? 'xl:col-span-8' : 'xl:col-span-12'}`}
+          >
+            <div className="flex flex-col gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                Platform Administrators ({filteredAdmins.length})
+              </h2>
+              <div className="relative min-w-[200px] sm:w-56">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  aria-label="Search platform administrators"
+                  placeholder="Search admins..."
+                  value={adminSearch}
+                  onChange={(e) => setAdminSearch(e.target.value)}
+                  className="qrew-input pl-8 text-xs"
                 />
               </div>
-              <button type="submit" className="qrew-btn" disabled={submittingPersonalMfa}>
-                {submittingPersonalMfa ? 'Generating key...' : 'Set up personal 2FA'}
-              </button>
-            </form>
-          ) : (
-            <div style={{ display: 'grid', gap: '1rem', maxWidth: '560px' }}>
-              <div className="qrew-card" style={{ marginBottom: 0, background: 'var(--bg)' }}>
-                {totpSecret ? (
-                  <p style={{ margin: '0.3rem 0' }}>
-                    Manual setup key: <code data-testid="panel-mfa-secret">{totpSecret}</code>
-                  </p>
-                ) : null}
-                <p style={{ margin: '0.3rem 0', wordBreak: 'break-all', fontSize: '0.85rem' }}>
-                  TOTP URI: <code data-testid="panel-mfa-totp-uri">{totpURI}</code>
-                </p>
-                {backupCodes.length > 0 ? (
-                  <p style={{ margin: '0.4rem 0 0', fontSize: '0.85rem' }}>
-                    Backup codes: <code>{backupCodes.join(', ')}</code>
-                  </p>
-                ) : null}
+            </div>
+
+            {filteredAdmins.length === 0 ? (
+              <p className="px-5 py-8 text-center text-[13px] text-[var(--qrew-muted)]">
+                No platform administrators found.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table
+                  className="w-full border-collapse text-left text-[13px]"
+                  data-testid="platform-admins-table"
+                >
+                  <thead>
+                    <tr className="qrew-table-th">
+                      <th className="px-4 py-2.5">Administrator</th>
+                      <th className="px-4 py-2.5">Role</th>
+                      <th className="px-4 py-2.5">Status</th>
+                      <th className="px-4 py-2.5">MFA</th>
+                      {isSuperAdmin ? <th className="px-4 py-2.5 text-right">Action</th> : null}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                    {filteredAdmins.map((admin) => (
+                      <tr
+                        key={admin.id}
+                        data-testid={`admin-row-${admin.email}`}
+                        className="qrew-table-row"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-[var(--qrew-text)]">{admin.name}</div>
+                          <div className="text-xs text-[var(--qrew-muted)]">{admin.email}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusBadge value={admin.roleKey} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusBadge value={admin.status} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusBadge value={admin.mfaEnabled ? 'Enabled' : 'Pending'} />
+                        </td>
+                        {isSuperAdmin ? (
+                          <td className="px-4 py-3 text-right">
+                            {admin.roleKey !== 'super_admin' ? (
+                              <button
+                                type="button"
+                                className={
+                                  admin.status === 'active'
+                                    ? 'qrew-btn-danger-soft'
+                                    : 'qrew-btn-compact'
+                                }
+                                data-testid={`toggle-admin-status-${admin.email}`}
+                                onClick={() => handleToggleAdminStatus(admin)}
+                              >
+                                {admin.status === 'active' ? 'Revoke' : 'Restore'}
+                              </button>
+                            ) : (
+                              <span className="text-xs text-[var(--qrew-muted)]">—</span>
+                            )}
+                          </td>
+                        ) : null}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {isSuperAdmin ? (
+            <section className="qrew-card-surface flex flex-col xl:col-span-4">
+              <div className="flex items-center gap-2 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+                <UserPlus className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+                <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                  Provision Platform Admin
+                </h2>
               </div>
 
-              <form onSubmit={handleVerifyPersonalMfa} className="qrew-form">
-                <div className="qrew-field">
-                  <label htmlFor="panel-mfa-code">Enter 6-digit verification code</label>
-                  <input
-                    id="panel-mfa-code"
-                    name="verificationCode"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required
-                    value={verificationCode}
-                    onChange={(e) => setVerificationCode(e.target.value)}
-                    placeholder="123456"
-                  />
-                </div>
-                <button type="submit" className="qrew-btn" disabled={submittingPersonalMfa}>
-                  {submittingPersonalMfa ? 'Verifying...' : 'Verify & activate personal 2FA'}
-                </button>
-              </form>
+              <div className="flex-1 p-5">
+                <p className="mb-4 text-xs leading-relaxed text-[var(--qrew-muted)]">
+                  Target account must already exist, have a verified email address, and belong to
+                  zero customer tenants.
+                </p>
+
+                <form onSubmit={handleProvisionAdmin} className="space-y-3.5">
+                  <div className="space-y-1.5">
+                    <label htmlFor="provision-admin-email" className="qrew-label">
+                      Verified user email
+                    </label>
+                    <input
+                      id="provision-admin-email"
+                      name="email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="operator@qrew.io"
+                      className="qrew-input"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="provision-admin-role" className="qrew-label">
+                      Platform role
+                    </label>
+                    <select
+                      id="provision-admin-role"
+                      name="roleKey"
+                      value="platform_admin"
+                      disabled
+                      className="qrew-select"
+                    >
+                      <option value="platform_admin">platform_admin</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="qrew-btn-primary w-full"
+                    disabled={submittingProvision}
+                  >
+                    <UserPlus className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {submittingProvision ? 'Provisioning...' : 'Provision platform admin'}
+                    </span>
+                  </button>
+                </form>
+              </div>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* 4. TENANT OVERSIGHT */}
+      {activeTab === 'tenants' ? (
+        <section
+          id="tenants"
+          className="qrew-card-surface overflow-hidden"
+          data-testid="platform-view-tenants"
+        >
+          <div className="flex flex-col gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+              <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                Tenant Oversight ({filteredTenants.length})
+              </h2>
             </div>
-          )
-        ) : requirePlatformMfa ? (
-          <p style={{ marginBottom: 0, fontSize: '0.9rem', color: 'var(--muted)' }}>
-            Personal 2FA is active. Turn off the platform-wide 2FA requirement above before
-            disabling your personal authenticator.
-          </p>
-        ) : (
-          <form onSubmit={handleDisablePersonalMfa} className="qrew-form">
-            <div className="qrew-field">
-              <label htmlFor="panel-disable-mfa-password">
-                Confirm password to disable your 2FA
-              </label>
-              <PasswordInput
-                id="panel-disable-mfa-password"
-                name="disablePassword"
-                required
-                autoComplete="current-password"
-                value={disablePassword}
-                onChange={setDisablePassword}
+            <div className="relative min-w-[200px] sm:w-64">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                aria-label="Search customer tenants"
+                placeholder="Search tenant name or slug..."
+                value={tenantSearch}
+                onChange={(e) => setTenantSearch(e.target.value)}
+                className="qrew-input pl-8 text-xs"
               />
             </div>
-            <button
-              type="submit"
-              className="qrew-btn qrew-btn-secondary"
-              disabled={submittingPersonalMfa}
-            >
-              {submittingPersonalMfa ? 'Disabling...' : 'Disable personal 2FA'}
-            </button>
-          </form>
-        )}
-      </section>
+          </div>
 
-      <div className="qrew-grid">
-        <section className="qrew-card">
-          <h2 style={{ marginTop: 0 }}>Platform Administrators</h2>
-          {admins.length === 0 ? (
-            <p>No platform administrators found.</p>
+          {filteredTenants.length === 0 ? (
+            <p className="px-5 py-8 text-center text-[13px] text-[var(--qrew-muted)]">
+              No customer tenants found.
+            </p>
           ) : (
-            <table className="qrew-table" data-testid="platform-admins-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>MFA</th>
-                </tr>
-              </thead>
-              <tbody>
-                {admins.map((admin) => (
-                  <tr key={admin.id} data-testid={`admin-row-${admin.email}`}>
-                    <td>{admin.name}</td>
-                    <td>{admin.email}</td>
-                    <td>
-                      <span className="qrew-badge">{admin.roleKey}</span>
-                    </td>
-                    <td>
-                      <span className="qrew-badge">{admin.status}</span>
-                    </td>
-                    <td>{admin.mfaEnabled ? 'Enabled' : 'Pending'}</td>
+            <div className="overflow-x-auto">
+              <table
+                className="w-full border-collapse text-left text-[13px]"
+                data-testid="platform-tenants-table"
+              >
+                <thead>
+                  <tr className="qrew-table-th">
+                    <th className="px-4 py-2.5">Name</th>
+                    <th className="px-4 py-2.5">Slug</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5">Members</th>
+                    <th className="px-4 py-2.5">Offices</th>
+                    <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                  {filteredTenants.map((tenant) => (
+                    <tr
+                      key={tenant.id}
+                      data-testid={`platform-tenant-row-${tenant.slug}`}
+                      className="qrew-table-row"
+                    >
+                      <td className="px-4 py-3 font-semibold text-[var(--qrew-text)]">
+                        {tenant.name}
+                      </td>
+                      <td className="px-4 py-3">
+                        <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--qrew-muted)]">
+                          {tenant.slug}
+                        </code>
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge
+                          value={tenant.status}
+                          testId={`tenant-status-${tenant.slug}`}
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-[var(--qrew-text)]">{tenant.memberCount}</td>
+                      <td className="px-4 py-3 text-[var(--qrew-text)]">{tenant.officeCount}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          className={
+                            tenant.status === 'active' ? 'qrew-btn-danger-soft' : 'qrew-btn-compact'
+                          }
+                          data-testid={`toggle-tenant-status-${tenant.slug}`}
+                          onClick={() => handleToggleTenantStatus(tenant)}
+                        >
+                          {tenant.status === 'active' ? 'Suspend' : 'Reactivate'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
-
-        {isSuperAdmin ? (
-          <section className="qrew-card">
-            <h2 style={{ marginTop: 0 }}>Provision Platform Admin</h2>
-            <p style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
-              Target account must already exist, have a verified email address, and belong to zero
-              customer tenants.
-            </p>
-            <form onSubmit={handleProvisionAdmin} className="qrew-form">
-              <div className="qrew-field">
-                <label htmlFor="provision-admin-email">Verified user email</label>
-                <input
-                  id="provision-admin-email"
-                  name="email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="operator@qrew.io"
-                />
-              </div>
-
-              <div className="qrew-field">
-                <label htmlFor="provision-admin-role">Platform role</label>
-                <select id="provision-admin-role" name="roleKey" value="platform_admin" disabled>
-                  <option value="platform_admin">platform_admin</option>
-                </select>
-              </div>
-
-              <button type="submit" className="qrew-btn" disabled={submittingProvision}>
-                {submittingProvision ? 'Provisioning...' : 'Provision platform admin'}
-              </button>
-            </form>
-          </section>
-        ) : null}
-      </div>
-    </main>
+      ) : null}
+    </AppShell>
   );
 }

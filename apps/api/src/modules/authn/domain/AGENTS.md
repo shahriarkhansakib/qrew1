@@ -9,6 +9,7 @@ This folder defines the pure TypeScript identity model and port contracts for Qr
 - **Domain Vocabulary** ([Domain Glossary §2, §4, §5](../../../../../docs/domain-glossary.md)): Canonical definitions for **Authentication**, **Identity**, and **User** (distinct from Tenant/Office authorization and Better Auth `account` rows).
 - **Boundary & Tooling Enforcement** ([ADR-0005](../../../../../docs/adr/0005-biome-turborepo-and-git-hooks.md)): Biome checks formatting/linting; `pnpm lint:arch` (`eslint.config.mjs` / `packages/config/eslint/index.mjs`) rejects imports of `hono`, `drizzle-orm`, `pg`, `better-auth`, or any `authz`/`tenancy`/`platform-admin` module.
 - **Principal Separation Support** ([ADR-0006](../../../../../docs/adr/0006-platform-admin-principal-separation.md)): `AuthenticatedIdentity` remains role-agnostic and exposes `emailVerified` and `mfaEnabled` so `modules/authz` (`AuthorizationEngine.resolveAccessContext`) can enforce platform MFA and `admin` vs `user` separation independently.
+- **Universal User Provisioning & Password Hashing Port** ([ADR-0007](../../../../../docs/adr/0007-tenant-scoped-member-identities-and-subplatform.md)): Better Auth (`modules/authn`) owns only universal `user` accounts (`qrew.session_token`) and exposes transaction-aware `AuthUserLookupPort` (`findByEmail` with `tx`, `provisionVerifiedCredentialUser`) and `PasswordHasherPort` so tenant ownership promotion can atomically provision a verified universal user reusing a `scrypt` password hash.
 
 ## What Is Done Here
 
@@ -16,7 +17,8 @@ This folder defines the pure TypeScript identity model and port contracts for Qr
   - Branded identifier types (`UserId`, `SessionId`) and casting helpers (`asUserId`, `asSessionId`).
   - `AuthenticatedIdentity` interface (`userId`, `sessionId`, `email`, `name`, `emailVerified`, `mfaEnabled`).
   - `SessionResolverPort` (`resolveIdentity`, `requireIdentity` with optional `{ requireVerifiedEmail }`) implemented by `infrastructure/better-auth.ts`.
-  - `AuthUserSummary` and `AuthUserLookupPort` (`findByEmail`, `findById`, `findByIds`, and account-wide `revokeAllSessionsForUser` for password-reset/account-level security events only) implemented by `infrastructure/user-directory-repository.ts`.
+  - `PasswordHasherPort` (`hash`, `verify`, `verifyOrDummy`) implemented by `BetterAuthPasswordHasher` in `infrastructure/better-auth.ts`.
+  - `AuthUserSummary` and `AuthUserLookupPort` (`findByEmail` with optional `tx?: TransactionContext`, `findById`, `findByIds`, `provisionVerifiedCredentialUser` with optional `tx?: TransactionContext`, and account-wide `revokeAllSessionsForUser` for password-reset/account-level security events only) implemented by `infrastructure/user-directory-repository.ts`.
   - Re-exported publicly solely via [../index.ts](../index.ts).
 
 ## Guardrails & Maintenance Rule

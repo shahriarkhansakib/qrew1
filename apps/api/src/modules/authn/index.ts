@@ -4,6 +4,7 @@ export {
   type AuthUserSummary,
   asSessionId,
   asUserId,
+  type PasswordHasherPort,
   type SessionId,
   type SessionResolverPort,
   type UserId,

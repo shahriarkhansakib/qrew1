@@ -1,3 +1,5 @@
+import type { TransactionContext } from '../../../shared/unit-of-work.js';
+
 export type UserId = string & { readonly __brand: 'UserId' };
 export type SessionId = string & { readonly __brand: 'SessionId' };
 
@@ -30,6 +32,12 @@ export interface SessionResolverPort {
   ): Promise<AuthenticatedIdentity>;
 }
 
+export interface PasswordHasherPort {
+  hash(password: string): Promise<string>;
+  verify(password: string, hash: string): Promise<boolean>;
+  verifyOrDummy(password: string, hash: string | null | undefined): Promise<boolean>;
+}
+
 export interface AuthUserSummary {
   readonly id: UserId;
   readonly email: string;
@@ -39,8 +47,16 @@ export interface AuthUserSummary {
 }
 
 export interface AuthUserLookupPort {
-  findByEmail(email: string): Promise<AuthUserSummary | null>;
+  findByEmail(email: string, tx?: TransactionContext): Promise<AuthUserSummary | null>;
   findById(userId: UserId): Promise<AuthUserSummary | null>;
   findByIds(userIds: readonly UserId[]): Promise<ReadonlyMap<UserId, AuthUserSummary>>;
+  provisionVerifiedCredentialUser(
+    input: {
+      readonly email: string;
+      readonly name: string;
+      readonly passwordHash: string;
+    },
+    tx?: TransactionContext,
+  ): Promise<AuthUserSummary>;
   revokeAllSessionsForUser(userId: UserId): Promise<void>;
 }

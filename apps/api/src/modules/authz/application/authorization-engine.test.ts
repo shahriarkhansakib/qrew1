@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ForbiddenError } from '../../../shared/errors.js';
 import { type AuthenticatedIdentity, asSessionId, asUserId } from '../../authn/index.js';
 import {
+  isPermissionEligibleForCustomRole,
+  PERMISSION_CATALOG,
+} from '../domain/permission-catalog.js';
+import {
   type AuthzRepositoryPort,
   asOfficeId,
   asTenantId,
@@ -46,10 +50,66 @@ function createFakeAuthzRepo(
           permissions: [PERMISSIONS.OFFICE_READ, PERMISSIONS.OFFICE_MANAGE],
         };
       }
+      if (roleId === 'role-minimal') {
+        return {
+          key: 'minimal',
+          permissions: [PERMISSIONS.TENANT_READ],
+        };
+      }
+      if (roleId === 'role-extra-tenant') {
+        return {
+          key: 'ops-coordinator',
+          permissions: [PERMISSIONS.TENANT_MEMBER_READ, PERMISSIONS.OFFICE_LIST],
+        };
+      }
+      if (roleId === 'role-extra-office') {
+        return {
+          key: 'dhaka-auditor',
+          permissions: [PERMISSIONS.OFFICE_ROLE_READ],
+        };
+      }
       return null;
+    },
+    async findRolesWithPermissionsByIds(roleIds) {
+      const result = new Map<
+        string,
+        { readonly key: string; readonly permissions: readonly string[] }
+      >();
+      for (const id of roleIds) {
+        const found = await this.findRoleWithPermissions(id);
+        if (found) result.set(id, found);
+      }
+      return result;
     },
     async findRoleKeysByIds() {
       return new Map();
+    },
+    async findRoleById() {
+      return null;
+    },
+    async findRoleByScopeKey() {
+      return null;
+    },
+    async listRolesForTenant() {
+      return [];
+    },
+    async listRolesForOffice() {
+      return [];
+    },
+    async insertCustomRole() {
+      throw new Error('Not used in unit test');
+    },
+    async updateCustomRole() {
+      throw new Error('Not used in unit test');
+    },
+    async deleteCustomRole() {
+      throw new Error('Not used in unit test');
+    },
+    async listPermissionCatalog() {
+      return [];
+    },
+    async listAuditLogs() {
+      return [];
     },
     async ensureSystemRolesSeeded() {
       return {
@@ -65,6 +125,9 @@ function createFakeAuthzRepo(
     async findPlatformAssignmentByUserId() {
       return platformAssignment;
     },
+    async findPlatformAssignmentById() {
+      return platformAssignment;
+    },
     async findActiveSuperAdmin() {
       return platformAssignment;
     },
@@ -72,6 +135,9 @@ function createFakeAuthzRepo(
       return platformAssignment ? [platformAssignment] : [];
     },
     async insertPlatformAssignment() {
+      throw new Error('Not used in unit test');
+    },
+    async updatePlatformAssignmentStatus() {
       throw new Error('Not used in unit test');
     },
     async findPlatformSecuritySettings() {
@@ -83,22 +149,49 @@ function createFakeAuthzRepo(
   };
 }
 
+function makeFakeMembershipLookup(
+  overrides: Partial<TenantScopeMembershipLookupPort> = {},
+): TenantScopeMembershipLookupPort {
+  return {
+    async hasAnyTenantMembership() {
+      return false;
+    },
+    async findActiveTenantMembership() {
+      return null;
+    },
+    async findActiveTenantMembershipById() {
+      return null;
+    },
+    async findActiveOfficeAccess() {
+      return null;
+    },
+    async findActiveOfficeAccessByMembership() {
+      return null;
+    },
+    async listUserScopeBindings() {
+      return [];
+    },
+    ...overrides,
+  };
+}
+
 describe('AuthorizationEngine', () => {
   const tenantId = asTenantId('019535d9-3df7-79fb-b466-fa907fa17001');
+  const otherTenantId = asTenantId('019535d9-3df7-79fb-b466-fa907fa17099');
   const officeId = asOfficeId('019535d9-3df7-79fb-b466-fa907fa17002');
 
   it('rejects unverified email identities across all scopes', async () => {
-    const engine = new AuthorizationEngine(createFakeAuthzRepo(), {
-      async hasAnyTenantMembership() {
-        return true;
-      },
-      async findActiveTenantMembership() {
-        return { membershipId: 'm1', roleId: 'role-owner' };
-      },
-      async findActiveOfficeAccess() {
-        return null;
-      },
-    });
+    const engine = new AuthorizationEngine(
+      createFakeAuthzRepo(),
+      makeFakeMembershipLookup({
+        async hasAnyTenantMembership() {
+          return true;
+        },
+        async findActiveTenantMembership() {
+          return { membershipId: 'm1', roleId: 'role-owner' };
+        },
+      }),
+    );
 
     await expect(
       engine.authorize({
@@ -118,17 +211,7 @@ describe('AuthorizationEngine', () => {
         status: 'active',
         createdAt: new Date(),
       }),
-      {
-        async hasAnyTenantMembership() {
-          return false;
-        },
-        async findActiveTenantMembership() {
-          return null;
-        },
-        async findActiveOfficeAccess() {
-          return null;
-        },
-      },
+      makeFakeMembershipLookup(),
     );
 
     await expect(
@@ -158,17 +241,11 @@ describe('AuthorizationEngine', () => {
         status: 'active',
         createdAt: new Date(),
       }),
-      {
-        async hasAnyTenantMembership() {
-          return false;
-        },
+      makeFakeMembershipLookup({
         async findActiveTenantMembership() {
           return { membershipId: 'm1', roleId: 'role-owner' };
         },
-        async findActiveOfficeAccess() {
-          return null;
-        },
-      },
+      }),
     );
 
     const adminCtx = await adminEngine.resolveAccessContext(makeIdentity({ mfaEnabled: false }));
@@ -177,6 +254,10 @@ describe('AuthorizationEngine', () => {
       platformRoleKey: 'super_admin',
       requirePlatformMfa: true,
       mfaRequired: true,
+      entryScope: 'platform',
+      defaultTenantId: null,
+      defaultOfficeId: null,
+      defaultRedirectPath: '/admin',
     });
 
     await expect(adminEngine.assertCustomerPrincipal(makeIdentity())).rejects.toMatchObject({
@@ -195,22 +276,19 @@ describe('AuthorizationEngine', () => {
       statusCode: 403,
     });
 
-    const userEngine = new AuthorizationEngine(createFakeAuthzRepo(null), {
-      async hasAnyTenantMembership() {
-        return false;
-      },
-      async findActiveTenantMembership() {
-        return null;
-      },
-      async findActiveOfficeAccess() {
-        return null;
-      },
-    });
+    const userEngine = new AuthorizationEngine(
+      createFakeAuthzRepo(null),
+      makeFakeMembershipLookup(),
+    );
     expect(await userEngine.resolveAccessContext(makeIdentity())).toEqual({
       principalType: 'user',
       platformRoleKey: null,
       requirePlatformMfa: false,
       mfaRequired: false,
+      entryScope: 'tenant',
+      defaultTenantId: null,
+      defaultOfficeId: null,
+      defaultRedirectPath: '/dashboard',
     });
 
     // Dev default (defaultRequirePlatformMfa: false) skips MFA gate until explicitly enabled
@@ -222,17 +300,7 @@ describe('AuthorizationEngine', () => {
         status: 'active',
         createdAt: new Date(),
       }),
-      {
-        async hasAnyTenantMembership() {
-          return false;
-        },
-        async findActiveTenantMembership() {
-          return null;
-        },
-        async findActiveOfficeAccess() {
-          return null;
-        },
-      },
+      makeFakeMembershipLookup(),
       { defaultRequirePlatformMfa: false },
     );
 
@@ -242,6 +310,10 @@ describe('AuthorizationEngine', () => {
       platformRoleKey: 'super_admin',
       requirePlatformMfa: false,
       mfaRequired: false,
+      entryScope: 'platform',
+      defaultTenantId: null,
+      defaultOfficeId: null,
+      defaultRedirectPath: '/admin',
     });
     const devDecision = await devEngine.authorize({
       identity: makeIdentity({ mfaEnabled: false }),
@@ -252,7 +324,7 @@ describe('AuthorizationEngine', () => {
   });
 
   it('grants office scope when office assignment grants permission even if tenant role lacks it', async () => {
-    const membershipLookup: TenantScopeMembershipLookupPort = {
+    const membershipLookup = makeFakeMembershipLookup({
       async hasAnyTenantMembership() {
         return true;
       },
@@ -266,7 +338,17 @@ describe('AuthorizationEngine', () => {
           officeRoleId: 'role-office-manager',
         };
       },
-    };
+      async listUserScopeBindings() {
+        return [
+          {
+            tenantId,
+            membershipId: 'm1',
+            tenantRoleId: 'role-none',
+            activeOfficeIds: [officeId],
+          },
+        ];
+      },
+    });
 
     const engine = new AuthorizationEngine(createFakeAuthzRepo(), membershipLookup);
 
@@ -281,17 +363,7 @@ describe('AuthorizationEngine', () => {
   });
 
   it('denies cross-tenant or missing membership with ForbiddenError', async () => {
-    const engine = new AuthorizationEngine(createFakeAuthzRepo(), {
-      async hasAnyTenantMembership() {
-        return false;
-      },
-      async findActiveTenantMembership() {
-        return null;
-      },
-      async findActiveOfficeAccess() {
-        return null;
-      },
-    });
+    const engine = new AuthorizationEngine(createFakeAuthzRepo(), makeFakeMembershipLookup());
 
     await expect(
       engine.authorize({
@@ -300,5 +372,211 @@ describe('AuthorizationEngine', () => {
         permission: PERMISSIONS.TENANT_READ,
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('resolves tenant vs office entryScope cleanly based on tenant role authority vs office assignment', async () => {
+    const tenantOwnerEngine = new AuthorizationEngine(
+      createFakeAuthzRepo(null),
+      makeFakeMembershipLookup({
+        async hasAnyTenantMembership() {
+          return true;
+        },
+        async findActiveTenantMembership() {
+          return { membershipId: 'm1', roleId: 'role-owner' };
+        },
+        async findActiveOfficeAccess() {
+          return { membershipId: 'm1', tenantRoleId: 'role-owner', officeRoleId: null };
+        },
+        async listUserScopeBindings() {
+          return [
+            {
+              tenantId,
+              membershipId: 'm1',
+              tenantRoleId: 'role-owner',
+              activeOfficeIds: [officeId],
+            },
+          ];
+        },
+      }),
+    );
+    expect(await tenantOwnerEngine.resolveAccessContext(makeIdentity())).toMatchObject({
+      principalType: 'user',
+      entryScope: 'tenant',
+      defaultTenantId: tenantId,
+      defaultOfficeId: null,
+      defaultRedirectPath: '/dashboard',
+    });
+
+    const officeOnlyEngine = new AuthorizationEngine(
+      createFakeAuthzRepo(null),
+      makeFakeMembershipLookup({
+        async hasAnyTenantMembership() {
+          return true;
+        },
+        async findActiveTenantMembership() {
+          return { membershipId: 'm2', roleId: 'role-minimal' };
+        },
+        async findActiveOfficeAccess() {
+          return {
+            membershipId: 'm2',
+            tenantRoleId: 'role-minimal',
+            officeRoleId: 'role-office-manager',
+          };
+        },
+        async listUserScopeBindings() {
+          return [
+            {
+              tenantId,
+              membershipId: 'm2',
+              tenantRoleId: 'role-minimal',
+              activeOfficeIds: [officeId],
+            },
+          ];
+        },
+      }),
+    );
+    expect(await officeOnlyEngine.resolveAccessContext(makeIdentity())).toMatchObject({
+      principalType: 'user',
+      entryScope: 'office',
+      defaultTenantId: tenantId,
+      defaultOfficeId: officeId,
+      defaultRedirectPath: `/dashboard/tenants/${tenantId}/offices/${officeId}`,
+    });
+  });
+
+  it('authorizes tenant_member actors inside their pinned tenant and blocks platform or cross-tenant access', async () => {
+    const engine = new AuthorizationEngine(
+      createFakeAuthzRepo(null),
+      makeFakeMembershipLookup({
+        async findActiveTenantMembershipById(membershipId, targetTenantId) {
+          if (membershipId === 'm-local-1' && targetTenantId === tenantId) {
+            return { membershipId: 'm-local-1', roleId: 'role-minimal' };
+          }
+          return null;
+        },
+        async findActiveOfficeAccessByMembership(membershipId, targetTenantId, targetOfficeId) {
+          if (
+            membershipId === 'm-local-1' &&
+            targetTenantId === tenantId &&
+            targetOfficeId === officeId
+          ) {
+            return {
+              membershipId: 'm-local-1',
+              tenantRoleId: 'role-minimal',
+              officeRoleId: 'role-office-manager',
+            };
+          }
+          return null;
+        },
+      }),
+    );
+
+    const memberActor = {
+      kind: 'tenant_member' as const,
+      member: {
+        membershipId: 'm-local-1',
+        tenantId,
+        email: 'local@dhaka.test',
+        name: 'Local Member',
+      },
+    };
+
+    const tenantDecision = await engine.authorize({
+      actor: memberActor,
+      scope: { kind: 'tenant', tenantId },
+      permission: PERMISSIONS.TENANT_READ,
+    });
+    expect(tenantDecision).toMatchObject({
+      actorKind: 'tenant_member',
+      actorUserId: null,
+      actorMembershipId: 'm-local-1',
+      actorEmail: 'local@dhaka.test',
+      roleKey: 'minimal',
+    });
+
+    const officeDecision = await engine.authorize({
+      actor: memberActor,
+      scope: { kind: 'office', tenantId, officeId },
+      permission: PERMISSIONS.OFFICE_MANAGE,
+    });
+    expect(officeDecision.roleKey).toBe('office_manager');
+
+    await expect(
+      engine.authorize({
+        actor: memberActor,
+        scope: { kind: 'platform' },
+        permission: PERMISSIONS.PLATFORM_STATUS_READ,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    await expect(
+      engine.authorize({
+        actor: memberActor,
+        scope: { kind: 'tenant', tenantId: otherTenantId },
+        permission: PERMISSIONS.TENANT_READ,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('evaluates union of permissions across primary and additional custom roles at tenant and office scopes', async () => {
+    const tenantId = asTenantId('019535d9-3df7-79fb-b466-fa907fa17f10');
+    const officeId = asOfficeId('019535d9-3df7-79fb-b466-fa907fa17f20');
+
+    const engine = new AuthorizationEngine(
+      createFakeAuthzRepo(),
+      makeFakeMembershipLookup({
+        async findActiveTenantMembershipById() {
+          return {
+            membershipId: 'm-extra-1',
+            roleId: 'role-minimal',
+            additionalRoleIds: ['role-extra-tenant'],
+          };
+        },
+        async findActiveOfficeAccessByMembership() {
+          return {
+            membershipId: 'm-extra-1',
+            tenantRoleId: 'role-minimal',
+            tenantAdditionalRoleIds: ['role-extra-tenant'],
+            officeRoleId: 'role-office-manager',
+            officeAdditionalRoleIds: ['role-extra-office'],
+          };
+        },
+      }),
+    );
+
+    const memberActor = {
+      kind: 'tenant_member' as const,
+      member: {
+        membershipId: 'm-extra-1',
+        tenantId,
+        email: 'multi@dhaka.test',
+        name: 'Multi Role Member',
+      },
+    };
+
+    const tenantDecision = await engine.authorize({
+      actor: memberActor,
+      scope: { kind: 'tenant', tenantId },
+      permission: PERMISSIONS.TENANT_MEMBER_READ,
+    });
+    expect(tenantDecision.roleKey).toBe('ops-coordinator');
+
+    const officeDecision = await engine.authorize({
+      actor: memberActor,
+      scope: { kind: 'office', tenantId, officeId },
+      permission: PERMISSIONS.OFFICE_ROLE_READ,
+    });
+    expect(officeDecision.roleKey).toBe('dhaka-auditor');
+  });
+
+  it('enforces custom role permission catalog scope rules and legacy hold', () => {
+    expect(PERMISSION_CATALOG.length).toBeGreaterThanOrEqual(295);
+    expect(isPermissionEligibleForCustomRole('platform.legacy.crud', 'tenant')).toBe(false);
+    expect(isPermissionEligibleForCustomRole('platform.setting.update', 'tenant')).toBe(false);
+    expect(isPermissionEligibleForCustomRole('tenant.owner.transfer', 'tenant')).toBe(false);
+    expect(isPermissionEligibleForCustomRole('tenant.member.invite', 'tenant')).toBe(true);
+    expect(isPermissionEligibleForCustomRole('tenant.member.invite', 'office')).toBe(false);
+    expect(isPermissionEligibleForCustomRole('office.crm.contact.read', 'office')).toBe(true);
+    expect(isPermissionEligibleForCustomRole('shared.audit.event.read', 'office')).toBe(true);
   });
 });

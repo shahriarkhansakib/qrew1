@@ -28,8 +28,11 @@
     "db:generate": "pnpm --filter @qrew/api db:generate",
     "db:migrate": "pnpm --filter @qrew/api db:migrate",
     "db:reset": "pnpm --filter @qrew/api db:reset",
+    "db:seed:demo": "pnpm --filter @qrew/api db:seed:demo",
     "bootstrap:admin": "pnpm --filter @qrew/api bootstrap:admin",
-    "bootstrap:super-admin": "pnpm --filter @qrew/api bootstrap:super-admin"
+    "bootstrap:super-admin": "pnpm --filter @qrew/api bootstrap:super-admin",
+    "db:studio": "pnpm --filter @qrew/api exec drizzle-kit studio",
+    "d": "docker compose up -d"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,css}": [

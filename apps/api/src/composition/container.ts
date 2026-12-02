@@ -5,31 +5,76 @@ import {
   DrizzleAuditRepository,
   DrizzleUnitOfWork,
 } from '../db/client.js';
-import type { AuthUserLookupPort, SessionResolverPort } from '../modules/authn/index.js';
+import type {
+  AuthUserLookupPort,
+  PasswordHasherPort,
+  SessionResolverPort,
+} from '../modules/authn/index.js';
 import {
   type BetterAuthInstance,
+  BetterAuthPasswordHasher,
   BetterAuthSessionResolver,
   createBetterAuth,
 } from '../modules/authn/infrastructure/better-auth.js';
 import { DrizzleAuthUserDirectory } from '../modules/authn/infrastructure/user-directory-repository.js';
 import {
+  type ActorSessionResolverPort,
   AuthorizationEngine,
   type AuthorizationEnginePort,
   type AuthzRepositoryPort,
+  CreateCustomRoleUseCase,
+  DeleteCustomRoleUseCase,
+  ListOfficeAuditLogsUseCase,
+  ListOfficeRolesUseCase,
+  ListPermissionsUseCase,
+  ListPlatformAuditLogsUseCase,
+  ListTenantAuditLogsUseCase,
+  ListTenantRolesUseCase,
+  UpdateCustomRoleUseCase,
 } from '../modules/authz/index.js';
 import { DrizzleAuthzRepository } from '../modules/authz/infrastructure/authz-repository.js';
 import {
   BootstrapSuperAdminUseCase,
   ListPlatformAdminsUseCase,
+  ListPlatformTenantsUseCase,
   ProvisionPlatformAdminUseCase,
+  UpdatePlatformAdminStatusUseCase,
   UpdatePlatformSecuritySettingsUseCase,
+  UpdatePlatformTenantStatusUseCase,
 } from '../modules/platform-admin/index.js';
 import {
+  AcceptTenantInvitationUseCase,
+  AssignOfficeMemberUseCase,
+  AttachMemberCustomRoleUseCase,
+  AttachOfficeMemberCustomRoleUseCase,
+  CreateInvitationUseCase,
   CreateOfficeUseCase,
   CreateTenantUseCase,
+  DeleteMemberPermanentlyUseCase,
+  DetachMemberCustomRoleUseCase,
+  DetachOfficeMemberCustomRoleUseCase,
+  GetOfficeDetailUseCase,
+  GetTenantPortalSummaryUseCase,
+  ListAccessibleOfficesUseCase,
+  ListInvitationsUseCase,
+  ListOfficeMembersUseCase,
   ListOfficesUseCase,
+  ListTenantMembersUseCase,
   ListUserTenantsUseCase,
+  MemberLoginUseCase,
+  MemberLogoutUseCase,
+  PreviewTenantInvitationUseCase,
+  RequestMemberPasswordResetUseCase,
+  ResetMemberPasswordUseCase,
+  ResolveTenantPortalAccessContextUseCase,
+  RevokeInvitationUseCase,
+  TransferTenantOwnershipUseCase,
+  UpdateMemberRoleUseCase,
+  UpdateMemberStatusUseCase,
+  UpdateOfficeAssignmentUseCase,
+  UpdateOfficeUseCase,
 } from '../modules/tenancy/index.js';
+import { CompositeActorSessionResolver } from '../modules/tenancy/infrastructure/member-session.js';
 import { DrizzleTenancyRepository } from '../modules/tenancy/infrastructure/tenancy-repository.js';
 import { type EmailOutboundPort, SmtpEmailAdapter } from '../shared/email-port.js';
 import type { AppEnv } from '../shared/env.js';
@@ -49,6 +94,8 @@ export interface AppContainer {
   readonly emailPort: EmailOutboundPort;
   readonly auth: BetterAuthInstance;
   readonly sessionResolver: SessionResolverPort;
+  readonly actorSessionResolver: ActorSessionResolverPort;
+  readonly passwordHasher: PasswordHasherPort;
   readonly userDirectory: AuthUserLookupPort;
   readonly authzRepo: AuthzRepositoryPort;
   readonly authorizationEngine: AuthorizationEnginePort;
@@ -56,11 +103,49 @@ export interface AppContainer {
   readonly bootstrapSuperAdmin: BootstrapSuperAdminUseCase;
   readonly provisionPlatformAdmin: ProvisionPlatformAdminUseCase;
   readonly listPlatformAdmins: ListPlatformAdminsUseCase;
+  readonly updatePlatformAdminStatus: UpdatePlatformAdminStatusUseCase;
+  readonly listPlatformTenants: ListPlatformTenantsUseCase;
+  readonly updatePlatformTenantStatus: UpdatePlatformTenantStatusUseCase;
   readonly updatePlatformSecuritySettings: UpdatePlatformSecuritySettingsUseCase;
+  readonly listPermissions: ListPermissionsUseCase;
+  readonly listTenantRoles: ListTenantRolesUseCase;
+  readonly listOfficeRoles: ListOfficeRolesUseCase;
+  readonly createCustomRole: CreateCustomRoleUseCase;
+  readonly updateCustomRole: UpdateCustomRoleUseCase;
+  readonly deleteCustomRole: DeleteCustomRoleUseCase;
+  readonly listTenantAuditLogs: ListTenantAuditLogsUseCase;
+  readonly listOfficeAuditLogs: ListOfficeAuditLogsUseCase;
+  readonly listPlatformAuditLogs: ListPlatformAuditLogsUseCase;
   readonly createTenant: CreateTenantUseCase;
   readonly listUserTenants: ListUserTenantsUseCase;
   readonly createOffice: CreateOfficeUseCase;
   readonly listOffices: ListOfficesUseCase;
+  readonly listAccessibleOffices: ListAccessibleOfficesUseCase;
+  readonly getOfficeDetail: GetOfficeDetailUseCase;
+  readonly updateOffice: UpdateOfficeUseCase;
+  readonly createInvitation: CreateInvitationUseCase;
+  readonly listInvitations: ListInvitationsUseCase;
+  readonly revokeInvitation: RevokeInvitationUseCase;
+  readonly getTenantPortalSummary: GetTenantPortalSummaryUseCase;
+  readonly previewTenantInvitation: PreviewTenantInvitationUseCase;
+  readonly acceptTenantInvitation: AcceptTenantInvitationUseCase;
+  readonly memberLogin: MemberLoginUseCase;
+  readonly memberLogout: MemberLogoutUseCase;
+  readonly requestMemberPasswordReset: RequestMemberPasswordResetUseCase;
+  readonly resetMemberPassword: ResetMemberPasswordUseCase;
+  readonly resolvePortalAccessContext: ResolveTenantPortalAccessContextUseCase;
+  readonly listTenantMembers: ListTenantMembersUseCase;
+  readonly updateMemberRole: UpdateMemberRoleUseCase;
+  readonly updateMemberStatus: UpdateMemberStatusUseCase;
+  readonly deleteMemberPermanently: DeleteMemberPermanentlyUseCase;
+  readonly attachMemberCustomRole: AttachMemberCustomRoleUseCase;
+  readonly detachMemberCustomRole: DetachMemberCustomRoleUseCase;
+  readonly transferOwnership: TransferTenantOwnershipUseCase;
+  readonly assignOfficeMember: AssignOfficeMemberUseCase;
+  readonly listOfficeMembers: ListOfficeMembersUseCase;
+  readonly updateOfficeAssignment: UpdateOfficeAssignmentUseCase;
+  readonly attachOfficeCustomRole: AttachOfficeMemberCustomRoleUseCase;
+  readonly detachOfficeCustomRole: DetachOfficeMemberCustomRoleUseCase;
   close(): Promise<void>;
 }
 
@@ -87,9 +172,11 @@ export function createContainer(env: AppEnv, overrides: ContainerOverrides = {})
   });
 
   const sessionResolver = new BetterAuthSessionResolver(auth);
+  const passwordHasher = new BetterAuthPasswordHasher();
   const userDirectory = new DrizzleAuthUserDirectory(db);
   const authzRepo = new DrizzleAuthzRepository(db);
   const tenancyRepo = new DrizzleTenancyRepository(db);
+  const actorSessionResolver = new CompositeActorSessionResolver(sessionResolver, tenancyRepo);
 
   const defaultRequirePlatformMfa =
     overrides.defaultRequirePlatformMfa ?? env.NODE_ENV !== 'development';
@@ -113,6 +200,17 @@ export function createContainer(env: AppEnv, overrides: ContainerOverrides = {})
     auditLog,
   );
   const listPlatformAdmins = new ListPlatformAdminsUseCase(authzRepo, userDirectory);
+  const updatePlatformAdminStatus = new UpdatePlatformAdminStatusUseCase(
+    authzRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const listPlatformTenants = new ListPlatformTenantsUseCase(tenancyRepo);
+  const updatePlatformTenantStatus = new UpdatePlatformTenantStatusUseCase(
+    tenancyRepo,
+    unitOfWork,
+    auditLog,
+  );
   const updatePlatformSecuritySettings = new UpdatePlatformSecuritySettingsUseCase(
     authzRepo,
     unitOfWork,
@@ -120,10 +218,158 @@ export function createContainer(env: AppEnv, overrides: ContainerOverrides = {})
     defaultRequirePlatformMfa,
   );
 
+  const listPermissions = new ListPermissionsUseCase(authzRepo);
+  const listTenantRoles = new ListTenantRolesUseCase(authzRepo);
+  const listOfficeRoles = new ListOfficeRolesUseCase(authzRepo, tenancyRepo);
+  const createCustomRole = new CreateCustomRoleUseCase(
+    authzRepo,
+    tenancyRepo,
+    tenancyRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const updateCustomRole = new UpdateCustomRoleUseCase(
+    authzRepo,
+    tenancyRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const deleteCustomRole = new DeleteCustomRoleUseCase(
+    authzRepo,
+    tenancyRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const listTenantAuditLogs = new ListTenantAuditLogsUseCase(authzRepo, userDirectory);
+  const listOfficeAuditLogs = new ListOfficeAuditLogsUseCase(authzRepo, userDirectory);
+  const listPlatformAuditLogs = new ListPlatformAuditLogsUseCase(authzRepo, userDirectory);
+
   const createTenant = new CreateTenantUseCase(tenancyRepo, authzRepo, unitOfWork, auditLog);
   const listUserTenants = new ListUserTenantsUseCase(tenancyRepo, authzRepo);
   const createOffice = new CreateOfficeUseCase(tenancyRepo, unitOfWork, auditLog);
   const listOffices = new ListOfficesUseCase(tenancyRepo);
+  const listAccessibleOffices = new ListAccessibleOfficesUseCase(
+    tenancyRepo,
+    authzRepo,
+    authorizationEngine,
+    tenancyRepo,
+  );
+  const getOfficeDetail = new GetOfficeDetailUseCase(tenancyRepo, authzRepo);
+  const updateOffice = new UpdateOfficeUseCase(tenancyRepo, unitOfWork, auditLog);
+  const createInvitation = new CreateInvitationUseCase(
+    tenancyRepo,
+    authzRepo,
+    unitOfWork,
+    auditLog,
+    emailPort,
+    env.WEB_PUBLIC_ORIGIN,
+  );
+  const listInvitations = new ListInvitationsUseCase(tenancyRepo, authzRepo);
+  const revokeInvitation = new RevokeInvitationUseCase(tenancyRepo, unitOfWork, auditLog);
+  const getTenantPortalSummary = new GetTenantPortalSummaryUseCase(tenancyRepo);
+  const previewTenantInvitation = new PreviewTenantInvitationUseCase(tenancyRepo, authzRepo);
+  const acceptTenantInvitation = new AcceptTenantInvitationUseCase(
+    tenancyRepo,
+    authzRepo,
+    passwordHasher,
+    unitOfWork,
+    auditLog,
+  );
+  const resolvePortalAccessContext = new ResolveTenantPortalAccessContextUseCase(
+    tenancyRepo,
+    authzRepo,
+    authorizationEngine,
+  );
+  const memberLogin = new MemberLoginUseCase(
+    tenancyRepo,
+    passwordHasher,
+    resolvePortalAccessContext,
+    unitOfWork,
+    auditLog,
+  );
+  const memberLogout = new MemberLogoutUseCase(tenancyRepo);
+  const requestMemberPasswordReset = new RequestMemberPasswordResetUseCase(
+    tenancyRepo,
+    unitOfWork,
+    emailPort,
+    env.WEB_PUBLIC_ORIGIN,
+  );
+  const resetMemberPassword = new ResetMemberPasswordUseCase(
+    tenancyRepo,
+    passwordHasher,
+    unitOfWork,
+    auditLog,
+  );
+  const listTenantMembers = new ListTenantMembersUseCase(tenancyRepo, authzRepo);
+  const updateMemberRole = new UpdateMemberRoleUseCase(
+    tenancyRepo,
+    authzRepo,
+    userDirectory,
+    unitOfWork,
+    auditLog,
+  );
+  const updateMemberStatus = new UpdateMemberStatusUseCase(
+    tenancyRepo,
+    authzRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const deleteMemberPermanently = new DeleteMemberPermanentlyUseCase(
+    tenancyRepo,
+    authzRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const attachMemberCustomRole = new AttachMemberCustomRoleUseCase(
+    tenancyRepo,
+    authzRepo,
+    tenancyRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const detachMemberCustomRole = new DetachMemberCustomRoleUseCase(
+    tenancyRepo,
+    authzRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const transferOwnership = new TransferTenantOwnershipUseCase(
+    tenancyRepo,
+    authzRepo,
+    userDirectory,
+    unitOfWork,
+    auditLog,
+    emailPort,
+    env.WEB_PUBLIC_ORIGIN,
+  );
+  const assignOfficeMember = new AssignOfficeMemberUseCase(
+    tenancyRepo,
+    authzRepo,
+    tenancyRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const listOfficeMembers = new ListOfficeMembersUseCase(tenancyRepo, authzRepo);
+  const updateOfficeAssignment = new UpdateOfficeAssignmentUseCase(
+    tenancyRepo,
+    authzRepo,
+    tenancyRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const attachOfficeCustomRole = new AttachOfficeMemberCustomRoleUseCase(
+    tenancyRepo,
+    authzRepo,
+    tenancyRepo,
+    unitOfWork,
+    auditLog,
+  );
+  const detachOfficeCustomRole = new DetachOfficeMemberCustomRoleUseCase(
+    tenancyRepo,
+    authzRepo,
+    unitOfWork,
+    auditLog,
+  );
 
   return {
     env,
@@ -133,6 +379,8 @@ export function createContainer(env: AppEnv, overrides: ContainerOverrides = {})
     emailPort,
     auth,
     sessionResolver,
+    actorSessionResolver,
+    passwordHasher,
     userDirectory,
     authzRepo,
     authorizationEngine,
@@ -140,11 +388,49 @@ export function createContainer(env: AppEnv, overrides: ContainerOverrides = {})
     bootstrapSuperAdmin,
     provisionPlatformAdmin,
     listPlatformAdmins,
+    updatePlatformAdminStatus,
+    listPlatformTenants,
+    updatePlatformTenantStatus,
     updatePlatformSecuritySettings,
+    listPermissions,
+    listTenantRoles,
+    listOfficeRoles,
+    createCustomRole,
+    updateCustomRole,
+    deleteCustomRole,
+    listTenantAuditLogs,
+    listOfficeAuditLogs,
+    listPlatformAuditLogs,
     createTenant,
     listUserTenants,
     createOffice,
     listOffices,
+    listAccessibleOffices,
+    getOfficeDetail,
+    updateOffice,
+    createInvitation,
+    listInvitations,
+    revokeInvitation,
+    getTenantPortalSummary,
+    previewTenantInvitation,
+    acceptTenantInvitation,
+    memberLogin,
+    memberLogout,
+    requestMemberPasswordReset,
+    resetMemberPassword,
+    resolvePortalAccessContext,
+    listTenantMembers,
+    updateMemberRole,
+    updateMemberStatus,
+    deleteMemberPermanently,
+    attachMemberCustomRole,
+    detachMemberCustomRole,
+    transferOwnership,
+    assignOfficeMember,
+    listOfficeMembers,
+    updateOfficeAssignment,
+    attachOfficeCustomRole,
+    detachOfficeCustomRole,
     close: async () => {
       await pool.end();
     },

@@ -1,23 +1,21 @@
 'use client';
 
 import type { AuthenticatedUserDto, PlatformRoleKeyDto } from '@qrew/contracts';
+import { CheckCircle2, KeyRound, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { PasswordInput } from '@/components/password-input';
+import { ThemeToggleButton } from '@/components/theme-provider';
+import { BrandMark } from '@/components/ui/brand-mark';
+import { CopyButton } from '@/components/ui/copy-button';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { AlertBanner } from '@/components/ui/toast-banner';
 import { authClient } from '@/lib/auth-client';
+import { extractTotpSecret } from '@/lib/ui-utils';
 
 interface AdminMfaGateProps {
   readonly user: AuthenticatedUserDto;
   readonly roleKey: PlatformRoleKeyDto;
-}
-
-function extractTotpSecret(totpURI: string): string | null {
-  try {
-    const parsed = new URL(totpURI);
-    return parsed.searchParams.get('secret');
-  } catch {
-    return null;
-  }
 }
 
 export function AdminMfaGate({ user, roleKey }: AdminMfaGateProps) {
@@ -89,120 +87,190 @@ export function AdminMfaGate({ user, roleKey }: AdminMfaGateProps) {
   }
 
   return (
-    <main className="qrew-container">
-      <header
-        className="qrew-card"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1 style={{ margin: 0 }}>Qrew Platform Admin — Security Setup</h1>
-          <p style={{ margin: '0.25rem 0 0', fontSize: '0.95rem' }} data-testid="admin-user-email">
-            Signed in as <strong>{user.email}</strong> ·{' '}
-            <span className="qrew-badge" data-testid="admin-role-badge">
-              {roleKey}
-            </span>
-          </p>
+    <div
+      data-workspace="platform"
+      className="min-h-screen bg-[var(--qrew-bg)] text-[var(--qrew-text)]"
+    >
+      <header className="border-b border-[var(--qrew-border)] bg-[var(--qrew-bg)]/95 backdrop-blur-md">
+        <div className="mx-auto flex min-h-[60px] max-w-4xl flex-wrap items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <BrandMark subtitle="Platform Security Gate" />
+            <div className="hidden h-6 w-px bg-[var(--qrew-border)] sm:block" />
+            <div className="text-xs text-[var(--qrew-muted)]" data-testid="admin-user-email">
+              Signed in as <strong className="text-[var(--qrew-text)]">{user.email}</strong> ·{' '}
+              <StatusBadge value={roleKey} testId="admin-role-badge" />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <ThemeToggleButton variant="topbar" />
+            <button type="button" className="qrew-btn-secondary" onClick={handleSignOut}>
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Sign out</span>
+            </button>
+          </div>
         </div>
-        <button type="button" className="qrew-btn qrew-btn-secondary" onClick={handleSignOut}>
-          Sign out
-        </button>
       </header>
 
-      <section className="qrew-card" data-testid="admin-mfa-gate">
-        <h2>Multi-Factor Authentication Required</h2>
-        <p style={{ color: 'var(--muted)', maxWidth: '640px' }}>
-          Platform administrators must enable TOTP two-factor authentication before accessing
-          platform controls. Customer workspaces are disabled for platform admin accounts.
-        </p>
-
-        {errorMessage ? (
-          <div role="alert" className="qrew-alert-error">
-            {errorMessage}
-          </div>
-        ) : null}
-
-        {!totpURI ? (
-          <form onSubmit={handleEnableMfa} className="qrew-form">
-            <div className="qrew-field">
-              <label htmlFor="mfa-password">Confirm current password</label>
-              <PasswordInput
-                id="mfa-password"
-                name="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={setPassword}
-              />
-            </div>
-
-            <button type="submit" className="qrew-btn" disabled={submitting}>
-              {submitting ? 'Generating setup key...' : 'Set up authenticator app'}
-            </button>
-          </form>
-        ) : (
-          <div style={{ display: 'grid', gap: '1.25rem', maxWidth: '560px' }}>
-            <div className="qrew-card" style={{ marginBottom: 0, background: 'var(--bg)' }}>
-              <h3 style={{ marginTop: 0 }}>1. Save authenticator secret & backup codes</h3>
-              {secret ? (
-                <p style={{ margin: '0.4rem 0' }}>
-                  Manual setup key: <code data-testid="mfa-secret">{secret}</code>
-                </p>
-              ) : null}
-              <p style={{ margin: '0.4rem 0', wordBreak: 'break-all', fontSize: '0.85rem' }}>
-                TOTP URI: <code data-testid="mfa-totp-uri">{totpURI}</code>
-              </p>
-              {backupCodes.length > 0 ? (
-                <div style={{ marginTop: '0.75rem' }}>
-                  <strong style={{ fontSize: '0.85rem' }}>Backup recovery codes:</strong>
-                  <ul
-                    data-testid="mfa-backup-codes"
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                      gap: '0.35rem',
-                      paddingLeft: '1.25rem',
-                      marginBottom: 0,
-                      fontSize: '0.85rem',
-                    }}
-                  >
-                    {backupCodes.map((code) => (
-                      <li key={code}>
-                        <code>{code}</code>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-
-            <form onSubmit={handleVerifyTotp} className="qrew-form">
-              <div className="qrew-field">
-                <label htmlFor="mfa-code">2. Enter 6-digit verification code</label>
-                <input
-                  id="mfa-code"
-                  name="verificationCode"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  required
-                  value={verificationCode}
-                  onChange={(e) => setVerificationCode(e.target.value)}
-                  placeholder="123456"
-                />
+      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <section className="qrew-card-surface overflow-hidden" data-testid="admin-mfa-gate">
+          <div className="border-b border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-6 py-6">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] text-[var(--color-warning)]">
+                <ShieldAlert className="h-6 w-6" aria-hidden="true" />
               </div>
+              <div>
+                <h1 className="text-lg font-bold tracking-tight text-[var(--qrew-text)]">
+                  Multi-Factor Authentication Required
+                </h1>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--qrew-muted)]">
+                  Platform administrators must enable TOTP two-factor authentication before
+                  accessing platform controls. Customer workspaces are disabled for platform admin
+                  accounts.
+                </p>
+              </div>
+            </div>
 
-              <button type="submit" className="qrew-btn" disabled={submitting}>
-                {submitting ? 'Verifying code...' : 'Verify and unlock Admin Panel'}
-              </button>
-            </form>
+            {/* Step Indicator */}
+            <div className="mt-5 grid grid-cols-2 gap-3 text-xs">
+              <div
+                className={`flex items-center gap-2 rounded-md border px-3 py-2 font-medium ${
+                  !totpURI
+                    ? 'border-[var(--panel-accent)] bg-[var(--panel-accent-light)] text-[var(--panel-accent)]'
+                    : 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Step 1 · Confirm Identity</span>
+              </div>
+              <div
+                className={`flex items-center gap-2 rounded-md border px-3 py-2 font-medium ${
+                  totpURI
+                    ? 'border-[var(--panel-accent)] bg-[var(--panel-accent-light)] text-[var(--panel-accent)]'
+                    : 'border-[var(--qrew-border)] bg-[var(--qrew-surface)] text-[var(--qrew-muted)]'
+                }`}
+              >
+                <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Step 2 · Verify TOTP Code</span>
+              </div>
+            </div>
           </div>
-        )}
-      </section>
-    </main>
+
+          <div className="space-y-5 p-6 sm:p-8">
+            {errorMessage ? (
+              <AlertBanner
+                tone="error"
+                message={errorMessage}
+                onDismiss={() => setErrorMessage(null)}
+              />
+            ) : null}
+
+            {!totpURI ? (
+              <form onSubmit={handleEnableMfa} className="max-w-md space-y-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="mfa-password" className="qrew-label">
+                    Confirm current password
+                  </label>
+                  <PasswordInput
+                    id="mfa-password"
+                    name="password"
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={setPassword}
+                  />
+                </div>
+
+                <button type="submit" className="qrew-btn-primary" disabled={submitting}>
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>{submitting ? 'Generating setup key...' : 'Set up authenticator app'}</span>
+                </button>
+              </form>
+            ) : (
+              <div className="space-y-6">
+                <div className="qrew-nested-surface p-5">
+                  <h2 className="text-sm font-semibold text-[var(--qrew-text)]">
+                    1. Save authenticator secret &amp; backup codes
+                  </h2>
+
+                  {secret ? (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-3 py-2">
+                      <div className="text-xs">
+                        <span className="text-[var(--qrew-muted)]">Manual setup key: </span>
+                        <code
+                          data-testid="mfa-secret"
+                          className="font-mono font-semibold text-[var(--panel-accent)]"
+                        >
+                          {secret}
+                        </code>
+                      </div>
+                      <CopyButton value={secret} label="Copy key" />
+                    </div>
+                  ) : null}
+
+                  <div className="mt-3 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-3">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[var(--qrew-muted)]">TOTP URI</span>
+                      <CopyButton value={totpURI} label="Copy URI" />
+                    </div>
+                    <code
+                      data-testid="mfa-totp-uri"
+                      className="block font-mono text-xs break-all text-[var(--qrew-text)]"
+                    >
+                      {totpURI}
+                    </code>
+                  </div>
+
+                  {backupCodes.length > 0 ? (
+                    <div className="mt-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <strong className="text-xs text-[var(--qrew-text)]">
+                          Backup recovery codes
+                        </strong>
+                        <CopyButton value={backupCodes.join('\n')} label="Copy all" />
+                      </div>
+                      <ul
+                        data-testid="mfa-backup-codes"
+                        className="grid grid-cols-2 gap-2 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-3 text-xs"
+                      >
+                        {backupCodes.map((code) => (
+                          <li key={code}>
+                            <code className="font-mono text-[var(--qrew-text)]">{code}</code>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+
+                <form onSubmit={handleVerifyTotp} className="max-w-md space-y-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="mfa-code" className="qrew-label">
+                      2. Enter 6-digit verification code
+                    </label>
+                    <input
+                      id="mfa-code"
+                      name="verificationCode"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      required
+                      value={verificationCode}
+                      onChange={(e) => setVerificationCode(e.target.value)}
+                      placeholder="123456"
+                      className="qrew-input font-mono tracking-widest"
+                    />
+                  </div>
+
+                  <button type="submit" className="qrew-btn-primary" disabled={submitting}>
+                    {submitting ? 'Verifying code...' : 'Verify and unlock Admin Panel'}
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }

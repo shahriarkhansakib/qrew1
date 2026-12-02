@@ -8,3 +8,4 @@
 | [0004](0004-same-origin-nextjs-api-proxy.md) | Same-Origin `/api/*` Proxy and Read-Only RSC Session Forwarding | accepted | 2026-11-17 |
 | [0005](0005-biome-turborepo-and-git-hooks.md) | Biome, Turborepo, Lean Architecture-Only ESLint, and Husky Hooks | accepted | 2026-11-19 |
 | [0006](0006-platform-admin-principal-separation.md) | Strict `admin` vs. `user` Principal Separation & Dedicated `/admin` Panel | accepted | 2026-11-20 |
+| [0007](0007-tenant-scoped-member-identities-and-subplatform.md) | Universal Account Hub, Tenant Sub-Platforms (`/t/[slug]`), and Tenant-Scoped Member Identities | accepted | 2026-11-30 |

@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import { twoFactor } from 'better-auth/plugins';
 import type { AppDatabase } from '../../../db/client.js';
 import type { EmailOutboundPort } from '../../../shared/email-port.js';
@@ -11,6 +12,7 @@ import {
   type AuthenticatedIdentity,
   asSessionId,
   asUserId,
+  type PasswordHasherPort,
   type SessionResolverPort,
 } from '../domain/identity.js';
 import {
@@ -183,5 +185,33 @@ export class BetterAuthSessionResolver implements SessionResolverPort {
     }
 
     return identity;
+  }
+}
+
+export class BetterAuthPasswordHasher implements PasswordHasherPort {
+  private dummyHashPromise: Promise<string> | null = null;
+
+  private getDummyHash(): Promise<string> {
+    if (!this.dummyHashPromise) {
+      this.dummyHashPromise = hashPassword('qrew-dummy-timing-guard-password-2026');
+    }
+    return this.dummyHashPromise;
+  }
+
+  async hash(password: string): Promise<string> {
+    return hashPassword(password);
+  }
+
+  async verify(password: string, hash: string): Promise<boolean> {
+    return verifyPassword({ password, hash });
+  }
+
+  async verifyOrDummy(password: string, hash: string | null | undefined): Promise<boolean> {
+    if (!hash) {
+      const dummy = await this.getDummyHash();
+      await verifyPassword({ password, hash: dummy });
+      return false;
+    }
+    return verifyPassword({ password, hash });
   }
 }

@@ -164,13 +164,16 @@ test('enters /admin with dev 2FA OFF by default, guards toggling ON until person
     });
 
     // Attempting to toggle ON before setting up personal 2FA is blocked cleanly (self-lockout protection)
+    await adminPage.getByTestId('nav-tab-security').click();
     await adminPage.getByTestId('toggle-platform-mfa-btn').click();
     await expect(adminPage.getByTestId('platform-admin-error')).toContainText(
       'Enable and verify your own 2FA authenticator',
     );
+    await adminPage.getByTestId('nav-tab-overview').click();
     await expect(adminPage.getByTestId('platform-mfa-policy-status')).toHaveText('Optional (OFF)');
 
     // Enroll personal TOTP 2FA inside /admin Security card (also testing eye toggle)
+    await adminPage.getByTestId('nav-tab-security').click();
     const panelPwdInput = adminPage.locator('#panel-mfa-password');
     await expect(panelPwdInput).toHaveAttribute('type', 'password');
     await adminPage.getByTestId('panel-mfa-password-toggle').click();
@@ -194,10 +197,12 @@ test('enters /admin with dev 2FA OFF by default, guards toggling ON until person
 
     // Toggle platform-wide 2FA requirement ON -> policy becomes Required (ON)
     await adminPage.getByTestId('toggle-platform-mfa-btn').click();
-    await expect(adminPage.getByTestId('platform-mfa-policy-status')).toHaveText('Required (ON)');
     await expect(adminPage.getByTestId('mfa-policy-off-banner')).toHaveCount(0);
+    await adminPage.getByTestId('nav-tab-overview').click();
+    await expect(adminPage.getByTestId('platform-mfa-policy-status')).toHaveText('Required (ON)');
 
     // Provision second admin -> second admin without MFA hits /admin MFA enrollment gate
+    await adminPage.getByTestId('nav-tab-admins').click();
     await adminPage.getByLabel('Verified user email').fill(secondAdmin.email);
     await adminPage.getByRole('button', { name: 'Provision platform admin' }).click();
     await expect(adminPage.getByTestId(`admin-row-${secondAdmin.email}`)).toBeVisible();
@@ -223,15 +228,40 @@ test('enters /admin with dev 2FA OFF by default, guards toggling ON until person
     await expect(adminPage).toHaveURL(/\/admin/);
     await expect(adminPage.getByTestId('platform-admin-panel')).toBeVisible();
 
+    await adminPage.getByTestId('nav-tab-security').click();
     await adminPage.getByTestId('toggle-platform-mfa-btn').click();
-    await expect(adminPage.getByTestId('platform-mfa-policy-status')).toHaveText('Optional (OFF)');
     await expect(adminPage.getByTestId('mfa-policy-off-banner')).toBeVisible();
+    await adminPage.getByTestId('nav-tab-overview').click();
+    await expect(adminPage.getByTestId('platform-mfa-policy-status')).toHaveText('Optional (OFF)');
 
     // Reloading un-enrolled sub-admin now unlocks /admin immediately (without super_admin toggle)
     await secondPage.reload();
     await expect(secondPage.getByTestId('platform-admin-panel')).toBeVisible();
     await expect(secondPage.getByTestId('admin-role-badge')).toHaveText('platform_admin');
+    await secondPage.getByTestId('nav-tab-security').click();
     await expect(secondPage.getByTestId('toggle-platform-mfa-btn')).toHaveCount(0);
+
+    // Super admin revokes sub-admin -> sub-admin is immediately blocked from /admin and platform APIs
+    await adminPage.getByTestId('nav-tab-admins').click();
+    await adminPage.getByTestId(`toggle-admin-status-${secondAdmin.email}`).click();
+    await expect(adminPage.getByTestId(`admin-row-${secondAdmin.email}`)).toContainText('revoked');
+
+    const revokedStatusRes = await secondPage.request.get('/api/v1/platform/status');
+    expect(revokedStatusRes.status()).toBe(403);
+    await secondPage.reload();
+    await expect(secondPage).toHaveURL(/\/dashboard/);
+
+    // Super admin opens /admin/monitoring and inspects live service readiness & global audit stream
+    await adminPage.getByTestId('open-system-monitoring-link').click();
+    await expect(adminPage).toHaveURL(/\/admin\/monitoring/);
+    await expect(adminPage.getByTestId('platform-monitoring-panel')).toBeVisible();
+    await expect(adminPage.getByTestId('health-api-status')).toHaveText('ok');
+    await expect(adminPage.getByTestId('health-db-status')).toHaveText('connected');
+    await adminPage.getByTestId('nav-tab-audit').click();
+    await expect(adminPage.getByTestId('platform-audit-logs-table')).toBeVisible();
+    await expect(adminPage.getByTestId('platform-audit-logs-table')).toContainText(
+      'platform.admin_status_updated',
+    );
   } finally {
     await secondContext.close();
     await adminContext.close();

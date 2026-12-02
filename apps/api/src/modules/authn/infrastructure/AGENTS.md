@@ -10,6 +10,7 @@ This folder implements the Better Auth integration, PostgreSQL/Drizzle persisten
 - **Same-Origin Proxy, Cookies & RSC Sessions** ([ADR-0004](../../../../../docs/adr/0004-same-origin-nextjs-api-proxy.md)): Uses `BETTER_AUTH_URL` (`${WEB_PUBLIC_ORIGIN}/api/auth`), strict `trustedOrigins`, host-only `HttpOnly` `SameSite=Lax` cookies (`qrew` prefix, `Secure` in production), `session.cookieCache.enabled: false` for immediate revocation, and `x-qrew-rsc-prefetch: 1` -> `{ disableRefresh: true }` for read-only SSR fetches.
 - **Schema Ownership & Migration Rules** ([Developer Ownership §5](../../../../../docs/developer-ownership.md), [Developer Onboarding §3, §4, §6](../../../../../docs/developer-onboarding.md)): Owns tables `user`, `session`, `account`, `verification`, `two_factor`, and `rate_limit` (migrated via forward-only `pnpm db:generate` + `pnpm db:migrate`, never `drizzle-kit push`). Other modules' `schema.ts` files may import `authUsers` strictly for SQL foreign-key definitions.
 - **Architecture & Principal Separation** ([ADR-0005](../../../../../docs/adr/0005-biome-turborepo-and-git-hooks.md), [ADR-0006](../../../../../docs/adr/0006-platform-admin-principal-separation.md)): `pnpm lint:arch` blocks imports from `authz`, `tenancy`, and `platform-admin`; `BetterAuthSessionResolver` exposes `mfaEnabled` from `user.twoFactorEnabled` without interpreting platform or tenant roles.
+- **Universal User Provisioning & Scrypt Password Compatibility** ([ADR-0007](../../../../../docs/adr/0007-tenant-scoped-member-identities-and-subplatform.md)): Better Auth owns universal `user` authentication only; `BetterAuthPasswordHasher` and `DrizzleAuthUserDirectory.provisionVerifiedCredentialUser` support atomic `UnitOfWork` promotion of tenant-local members into verified universal `user` + credential `account` rows.
 
 ## What Is Done Here
 
@@ -20,8 +21,9 @@ This folder implements the Better Auth integration, PostgreSQL/Drizzle persisten
   - Configures `emailAndPassword` (`requireEmailVerification: true`, `revokeSessionsOnPasswordReset: true`, `sendResetPassword`), `emailVerification` (`sendOnSignUp: true`, `autoSignInAfterVerification: true`, `sendVerificationEmail`), and `socialProviders.google` with `account.encryptOAuthTokens: true` and `account.accountLinking` (`enabled: true`, `trustedProviders: ['google']`, `allowDifferentEmails: false`, `requireLocalEmailVerified: true`).
   - Configures PostgreSQL-backed `rateLimit` (`storage: 'database'`, `enabled: deps.enableRateLimit ?? env.NODE_ENV === 'production'`, `customRules` for `/sign-in/*`, `/sign-up/*`, `/request-password-reset`, `/reset-password`, `/send-verification-email`, `/two-factor/*`) and `twoFactor` (`issuer: 'Qrew'`, `allowPasswordless: true`, `accountLockout: { enabled: true, maxFailedAttempts: 10, durationSeconds: 900 }`).
   - `BetterAuthSessionResolver` implements `SessionResolverPort`, mapping Better Auth sessions into `AuthenticatedIdentity` and handling `x-qrew-rsc-prefetch: 1`.
+  - `BetterAuthPasswordHasher` implements `PasswordHasherPort` using `better-auth/crypto` (`hashPassword`, `verifyPassword`, and constant-time dummy hash verification in `verifyOrDummy`).
 - [user-directory-repository.ts](user-directory-repository.ts):
-  - `DrizzleAuthUserDirectory` implements `AuthUserLookupPort` (`findByEmail` with normalized lowercase email, `findById`, `findByIds`, and `revokeAllSessionsForUser`).
+  - `DrizzleAuthUserDirectory` implements `AuthUserLookupPort` (`findByEmail` with normalized lowercase email + optional `TransactionContext`, `findById`, `findByIds`, transactional `provisionVerifiedCredentialUser` inserting `authUsers` + `authAccounts`, and `revokeAllSessionsForUser`).
 
 ## Guardrails & Maintenance Rule
 

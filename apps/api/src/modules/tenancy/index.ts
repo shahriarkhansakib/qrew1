@@ -1,11 +1,64 @@
+export {
+  type AcceptInvitationResult,
+  AcceptTenantInvitationUseCase,
+} from './application/accept-invitation.js';
+export { AssignOfficeMemberUseCase } from './application/assign-office-member.js';
+export {
+  CreateInvitationUseCase,
+  type InvitationSummary,
+} from './application/create-invitation.js';
 export { CreateOfficeUseCase } from './application/create-office.js';
 export { CreateTenantUseCase } from './application/create-tenant.js';
+export { DeleteMemberPermanentlyUseCase } from './application/delete-member-permanently.js';
+export { GetOfficeDetailUseCase } from './application/get-office-detail.js';
+export { ListAccessibleOfficesUseCase } from './application/list-accessible-offices.js';
+export { ListInvitationsUseCase } from './application/list-invitations.js';
+export { ListOfficeMembersUseCase } from './application/list-office-members.js';
 export { ListOfficesUseCase } from './application/list-offices.js';
+export {
+  ListTenantMembersUseCase,
+  type OfficeAssignmentSummary,
+  type TenantMemberSummary,
+} from './application/list-tenant-members.js';
 export { ListUserTenantsUseCase } from './application/list-user-tenants.js';
+export {
+  AttachMemberCustomRoleUseCase,
+  AttachOfficeMemberCustomRoleUseCase,
+  DetachMemberCustomRoleUseCase,
+  DetachOfficeMemberCustomRoleUseCase,
+} from './application/manage-member-custom-roles.js';
+export {
+  GetTenantPortalSummaryUseCase,
+  MemberLoginUseCase,
+  MemberLogoutUseCase,
+  RequestMemberPasswordResetUseCase,
+  ResetMemberPasswordUseCase,
+  ResolveTenantPortalAccessContextUseCase,
+  type TenantPortalAccessContext,
+} from './application/member-auth.js';
+export {
+  type InvitationPreview,
+  PreviewTenantInvitationUseCase,
+} from './application/preview-tenant-invitation.js';
+export { RevokeInvitationUseCase } from './application/revoke-invitation.js';
+export { TransferTenantOwnershipUseCase } from './application/transfer-tenant-ownership.js';
+export { UpdateMemberRoleUseCase } from './application/update-member-role.js';
+export { UpdateMemberStatusUseCase } from './application/update-member-status.js';
+export { UpdateOfficeUseCase } from './application/update-office.js';
+export { UpdateOfficeAssignmentUseCase } from './application/update-office-assignment.js';
 export type {
+  AttachedRoleRecord,
+  OfficeAssignmentRecord,
   OfficeEntity,
+  OfficeWithRole,
+  PlatformTenantStatsRecord,
   TenancyRepositoryPort,
   TenantEntity,
+  TenantInvitationEntity,
+  TenantMemberPasswordResetRecord,
+  TenantMemberSessionRecord,
+  TenantMemberSessionWithContext,
+  TenantMembershipRecord,
   TenantMembershipRow,
   TenantWithRole,
 } from './domain/tenancy.js';

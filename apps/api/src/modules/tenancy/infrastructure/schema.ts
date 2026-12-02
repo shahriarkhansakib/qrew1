@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   foreignKey,
   index,
@@ -56,9 +57,11 @@ export const tenantMemberships = pgTable(
     tenantId: uuid('tenant_id')
       .notNull()
       .references(() => tenants.id, { onDelete: 'cascade' }),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').references(() => authUsers.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    name: text('name').notNull(),
+    passwordHash: text('password_hash'),
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     roleId: uuid('role_id')
       .notNull()
       .references(() => roles.id, { onDelete: 'restrict' }),
@@ -69,10 +72,62 @@ export const tenantMemberships = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex('tenant_memberships_tenant_user_uq').on(t.tenantId, t.userId),
+    uniqueIndex('tenant_memberships_tenant_email_uq').on(t.tenantId, t.email),
+    uniqueIndex('tenant_memberships_tenant_user_uq')
+      .on(t.tenantId, t.userId)
+      .where(sql`${t.userId} IS NOT NULL`),
     unique('tenant_memberships_tenant_id_uq').on(t.tenantId, t.id),
     index('tenant_memberships_user_id_idx').on(t.userId),
     index('tenant_memberships_role_id_idx').on(t.roleId),
+  ],
+);
+
+export const tenantMemberSessions = pgTable(
+  'tenant_member_sessions',
+  {
+    id: uuid('id').primaryKey().$defaultFn(generateId),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'tenant_member_sessions_tenant_membership_fk',
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.id],
+    }).onDelete('cascade'),
+    uniqueIndex('tenant_member_sessions_token_hash_uq').on(t.tokenHash),
+    index('tenant_member_sessions_membership_idx').on(t.tenantId, t.membershipId),
+    index('tenant_member_sessions_expires_idx').on(t.expiresAt),
+  ],
+);
+
+export const tenantMemberPasswordResets = pgTable(
+  'tenant_member_password_resets',
+  {
+    id: uuid('id').primaryKey().$defaultFn(generateId),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'tenant_member_password_resets_tenant_membership_fk',
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.id],
+    }).onDelete('cascade'),
+    uniqueIndex('tenant_member_password_resets_token_hash_uq').on(t.tokenHash),
+    index('tenant_member_password_resets_membership_idx').on(t.tenantId, t.membershipId),
   ],
 );
 
@@ -105,7 +160,117 @@ export const officeAssignments = pgTable(
       columns: [t.tenantId, t.membershipId],
       foreignColumns: [tenantMemberships.tenantId, tenantMemberships.id],
     }).onDelete('cascade'),
+    unique('office_assignments_tenant_office_id_uq').on(t.tenantId, t.officeId, t.id),
     uniqueIndex('office_assignments_unique_uq').on(t.tenantId, t.officeId, t.membershipId),
     index('office_assignments_role_id_idx').on(t.roleId),
+  ],
+);
+
+export const tenantMemberRoles = pgTable(
+  'tenant_member_roles',
+  {
+    id: uuid('id').primaryKey().$defaultFn(generateId),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id').notNull(),
+    roleId: uuid('role_id')
+      .notNull()
+      .references(() => roles.id, { onDelete: 'restrict' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'tenant_member_roles_tenant_membership_fk',
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.id],
+    }).onDelete('cascade'),
+    uniqueIndex('tenant_member_roles_uq').on(t.tenantId, t.membershipId, t.roleId),
+    index('tenant_member_roles_membership_idx').on(t.tenantId, t.membershipId),
+    index('tenant_member_roles_role_id_idx').on(t.roleId),
+  ],
+);
+
+export const officeAssignmentRoles = pgTable(
+  'office_assignment_roles',
+  {
+    id: uuid('id').primaryKey().$defaultFn(generateId),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    officeId: uuid('office_id').notNull(),
+    assignmentId: uuid('assignment_id').notNull(),
+    roleId: uuid('role_id')
+      .notNull()
+      .references(() => roles.id, { onDelete: 'restrict' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'office_assignment_roles_tenant_office_assignment_fk',
+      columns: [t.tenantId, t.officeId, t.assignmentId],
+      foreignColumns: [
+        officeAssignments.tenantId,
+        officeAssignments.officeId,
+        officeAssignments.id,
+      ],
+    }).onDelete('cascade'),
+    uniqueIndex('office_assignment_roles_uq').on(t.tenantId, t.assignmentId, t.roleId),
+    index('office_assignment_roles_assignment_idx').on(t.tenantId, t.officeId, t.assignmentId),
+    index('office_assignment_roles_role_id_idx').on(t.roleId),
+  ],
+);
+
+export const tenantInvitations = pgTable(
+  'tenant_invitations',
+  {
+    id: uuid('id').primaryKey().$defaultFn(generateId),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    roleId: uuid('role_id').references(() => roles.id, { onDelete: 'set null' }),
+    officeId: uuid('office_id'),
+    officeRoleId: uuid('office_role_id').references(() => roles.id, { onDelete: 'set null' }),
+    tokenHash: text('token_hash').notNull(),
+    status: text('status', { enum: ['pending', 'accepted', 'revoked', 'expired'] })
+      .notNull()
+      .default('pending'),
+    invitedByUserId: uuid('invited_by_user_id').references(() => authUsers.id, {
+      onDelete: 'set null',
+    }),
+    invitedByMembershipId: uuid('invited_by_membership_id').references(() => tenantMemberships.id, {
+      onDelete: 'set null',
+    }),
+    acceptedByUserId: uuid('accepted_by_user_id').references(() => authUsers.id, {
+      onDelete: 'set null',
+    }),
+    acceptedByMembershipId: uuid('accepted_by_membership_id').references(
+      () => tenantMemberships.id,
+      { onDelete: 'set null' },
+    ),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'tenant_invitations_tenant_office_fk',
+      columns: [t.tenantId, t.officeId],
+      foreignColumns: [offices.tenantId, offices.id],
+    }).onDelete('cascade'),
+    uniqueIndex('tenant_invitations_token_hash_uq').on(t.tokenHash),
+    uniqueIndex('tenant_invitations_pending_email_uq')
+      .on(t.tenantId, t.email)
+      .where(sql`${t.status} = 'pending'`),
+    index('tenant_invitations_tenant_id_idx').on(t.tenantId),
+    index('tenant_invitations_email_idx').on(t.email),
+    index('tenant_invitations_role_id_idx').on(t.roleId),
+    index('tenant_invitations_office_id_idx').on(t.officeId),
+    index('tenant_invitations_office_role_id_idx').on(t.officeRoleId),
+    index('tenant_invitations_invited_by_idx').on(t.invitedByUserId),
+    index('tenant_invitations_invited_by_membership_idx').on(t.invitedByMembershipId),
   ],
 );
