@@ -3,8 +3,20 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useState } from 'react';
+import { AuthShell } from '@/components/ui/auth-shell';
+import { AlertBanner } from '@/components/ui/toast-banner';
 import { authClient } from '@/lib/auth-client';
 import { formatAuthErrorMessage } from '@/lib/auth-helpers';
+
+const VERIFY_SHELL_PROPS = {
+  title: 'Resend verification email',
+  subtitle: 'Enter your email address to receive a fresh account verification link.',
+  asideBadge: 'Universal Account · Verification',
+  asideHeadline: 'Verify Your Work Email',
+  asideCopy:
+    'Confirming your email unlocks workspace creation, tenant invitations, and security settings.',
+  domainBadge: 'url: qrew.com/verify-email',
+} as const;
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
@@ -46,38 +58,34 @@ function VerifyEmailContent() {
   }
 
   return (
-    <main className="qrew-container">
-      <section className="qrew-card" style={{ maxWidth: '500px', margin: '0 auto' }}>
-        <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Link href="/login" className="qrew-btn qrew-btn-secondary">
-            ← Back to sign in
-          </Link>
-          <Link href="/" className="qrew-btn qrew-btn-secondary">
-            Home
-          </Link>
-        </div>
-
-        <h1>Resend verification email</h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-          Enter your email address to receive a fresh account verification link.
-        </p>
-
+    <AuthShell {...VERIFY_SHELL_PROPS}>
+      <div className="space-y-5">
         {errorMessage ? (
-          <div role="alert" className="qrew-alert-error">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            tone="error"
+            message={errorMessage}
+            onDismiss={() => setErrorMessage(null)}
+          />
         ) : null}
 
         {sent ? (
-          <div data-testid="verify-email-resend-success" className="qrew-alert-success">
-            If an unverified account exists for <strong>{email.trim().toLowerCase()}</strong>, a new
-            verification link has been sent to your inbox.
-          </div>
+          <AlertBanner
+            tone="success"
+            testId="verify-email-resend-success"
+            message={
+              <>
+                If an unverified account exists for <strong>{email.trim().toLowerCase()}</strong>, a
+                new verification link has been sent to your inbox.
+              </>
+            }
+          />
         ) : null}
 
-        <form onSubmit={handleSubmit} className="qrew-form">
-          <div className="qrew-field">
-            <label htmlFor="verify-email-input">Work email</label>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="verify-email-input" className="qrew-label">
+              Work email
+            </label>
             <input
               id="verify-email-input"
               name="email"
@@ -87,15 +95,23 @@ function VerifyEmailContent() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="asif@company.com"
+              className="qrew-input"
             />
           </div>
 
-          <button type="submit" className="qrew-btn" disabled={submitting}>
+          <button type="submit" className="qrew-btn-primary w-full" disabled={submitting}>
             {submitting ? 'Sending verification email...' : 'Send verification email'}
           </button>
         </form>
-      </section>
-    </main>
+
+        <div className="border-t border-[var(--border-subtle)] pt-4 text-center text-xs text-[var(--text-muted)]">
+          Already verified?{' '}
+          <Link href="/login" className="font-semibold text-[var(--text-link)] hover:underline">
+            Back to sign in
+          </Link>
+        </div>
+      </div>
+    </AuthShell>
   );
 }
 
@@ -103,12 +119,9 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <main className="qrew-container">
-          <section className="qrew-card" style={{ maxWidth: '500px', margin: '0 auto' }}>
-            <h1>Resend verification email</h1>
-            <p>Loading...</p>
-          </section>
-        </main>
+        <AuthShell {...VERIFY_SHELL_PROPS}>
+          <p className="text-sm text-[var(--text-muted)]">Loading...</p>
+        </AuthShell>
       }
     >
       <VerifyEmailContent />

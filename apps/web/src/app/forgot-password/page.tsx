@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
+import { AuthShell } from '@/components/ui/auth-shell';
+import { AlertBanner } from '@/components/ui/toast-banner';
 import { authClient } from '@/lib/auth-client';
 import { formatAuthErrorMessage } from '@/lib/auth-helpers';
 
@@ -38,37 +40,40 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="qrew-container">
-      <section className="qrew-card" style={{ maxWidth: '500px', margin: '0 auto' }}>
-        <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Link href="/login" className="qrew-btn qrew-btn-secondary">
-            ← Back to sign in
-          </Link>
-          <Link href="/" className="qrew-btn qrew-btn-secondary">
-            Home
-          </Link>
-        </div>
-
-        <h1>Reset your password</h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-          Enter your email address and we will send you a link to set a new password.
-        </p>
-
+    <AuthShell
+      title="Reset your password"
+      subtitle="Enter your email address and we will send you a link to set a new password."
+      asideBadge="Universal Account · Recovery"
+      asideHeadline="Recover Your Qrew Account"
+      asideCopy="We will send a single-use password reset link to your verified work email address."
+      domainBadge="url: qrew.com/forgot-password"
+    >
+      <div className="space-y-5">
         {errorMessage ? (
-          <div role="alert" className="qrew-alert-error">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            tone="error"
+            message={errorMessage}
+            onDismiss={() => setErrorMessage(null)}
+          />
         ) : null}
 
         {submitted ? (
-          <div data-testid="forgot-password-success" className="qrew-alert-success">
-            If an account exists for <strong>{email.trim().toLowerCase()}</strong>, we sent a
-            password reset link. Check your inbox and spam folder.
-          </div>
+          <AlertBanner
+            tone="success"
+            testId="forgot-password-success"
+            message={
+              <>
+                If an account exists for <strong>{email.trim().toLowerCase()}</strong>, we sent a
+                password reset link. Check your inbox and spam folder.
+              </>
+            }
+          />
         ) : (
-          <form onSubmit={handleSubmit} className="qrew-form">
-            <div className="qrew-field">
-              <label htmlFor="forgot-email">Work email</label>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="forgot-email" className="qrew-label">
+                Work email
+              </label>
               <input
                 id="forgot-email"
                 name="email"
@@ -78,19 +83,23 @@ export default function ForgotPasswordPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="asif@company.com"
+                className="qrew-input"
               />
             </div>
 
-            <button type="submit" className="qrew-btn" disabled={submitting}>
+            <button type="submit" className="qrew-btn-primary w-full" disabled={submitting}>
               {submitting ? 'Sending reset link...' : 'Send reset link'}
             </button>
           </form>
         )}
 
-        <p style={{ marginTop: '1rem', fontSize: '0.9rem' }}>
-          Remembered your password? <Link href="/login">Sign in</Link>
-        </p>
-      </section>
-    </main>
+        <div className="border-t border-[var(--border-subtle)] pt-4 text-center text-xs text-[var(--text-muted)]">
+          Remembered your password?{' '}
+          <Link href="/login" className="font-semibold text-[var(--text-link)] hover:underline">
+            Sign in
+          </Link>
+        </div>
+      </div>
+    </AuthShell>
   );
 }
