@@ -13,20 +13,20 @@ interface AlertBannerProps {
 const TONE_STYLES = {
   error: {
     container:
-      'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]',
-    icon: <AlertCircle className="h-[18px] w-[18px] shrink-0 text-[var(--color-danger)]" />,
+      'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
+    icon: <AlertCircle className="h-[18px] w-[18px] shrink-0 text-[var(--status-danger)]" />,
     role: 'alert' as const,
   },
   success: {
     container:
-      'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]',
-    icon: <CheckCircle2 className="h-[18px] w-[18px] shrink-0 text-[var(--color-success)]" />,
+      'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+    icon: <CheckCircle2 className="h-[18px] w-[18px] shrink-0 text-[var(--status-success)]" />,
     role: undefined,
   },
   warning: {
     container:
-      'border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] text-[var(--color-warning)]',
-    icon: <AlertTriangle className="h-[18px] w-[18px] shrink-0 text-[var(--color-warning)]" />,
+      'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+    icon: <AlertTriangle className="h-[18px] w-[18px] shrink-0 text-[var(--status-warning)]" />,
     role: undefined,
   },
 };
@@ -42,7 +42,7 @@ export function AlertBanner({ tone, message, testId, onDismiss }: AlertBannerPro
     >
       <div className="flex items-start gap-2.5">
         {styles.icon}
-        <div className="leading-relaxed text-[var(--qrew-text)]">{message}</div>
+        <div className="leading-relaxed text-[var(--text-primary)]">{message}</div>
       </div>
       {onDismiss ? (
         <button

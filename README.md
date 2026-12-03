@@ -31,7 +31,8 @@ pnpm dev
 
 ## Documentation
 
+- [Product & System Overview](docs/product-overview.md)
 - [Developer Onboarding Guide](docs/developer-onboarding.md)
-- [Developer Ownership & Collaboration (Authn / Authz)](docs/developer-ownership.md)
+- [Module Ownership & Collaboration](docs/developer-ownership.md)
 - [Domain Glossary](docs/domain-glossary.md)
 - [Architecture Decision Records (ADRs)](docs/adr/README.md)

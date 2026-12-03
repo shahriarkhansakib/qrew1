@@ -12,32 +12,32 @@ const STATUS_BADGES: Record<string, BadgeStyle> = {
   active: {
     kind: 'status',
     container:
-      'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]',
-    dot: 'bg-[var(--color-success)]',
+      'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+    dot: 'bg-[var(--status-success)]',
   },
   ok: {
     kind: 'status',
     container:
-      'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]',
-    dot: 'bg-[var(--color-success)]',
+      'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+    dot: 'bg-[var(--status-success)]',
   },
   connected: {
     kind: 'status',
     container:
-      'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]',
-    dot: 'bg-[var(--color-success)]',
+      'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+    dot: 'bg-[var(--status-success)]',
   },
   enabled: {
     kind: 'status',
     container:
-      'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]',
-    dot: 'bg-[var(--color-success)]',
+      'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+    dot: 'bg-[var(--status-success)]',
   },
   accepted: {
     kind: 'status',
     container:
-      'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]',
-    dot: 'bg-[var(--color-success)]',
+      'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+    dot: 'bg-[var(--status-success)]',
   },
   pending: {
     kind: 'status',
@@ -48,32 +48,31 @@ const STATUS_BADGES: Record<string, BadgeStyle> = {
   degraded: {
     kind: 'status',
     container:
-      'border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] text-[var(--color-warning)]',
-    dot: 'bg-[var(--color-warning)]',
+      'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+    dot: 'bg-[var(--status-warning)]',
   },
   suspended: {
     kind: 'status',
     container:
-      'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]',
-    dot: 'bg-[var(--color-danger)]',
+      'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
+    dot: 'bg-[var(--status-danger)]',
   },
   revoked: {
     kind: 'status',
     container:
-      'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]',
-    dot: 'bg-[var(--color-danger)]',
+      'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
+    dot: 'bg-[var(--status-danger)]',
   },
   disconnected: {
     kind: 'status',
     container:
-      'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]',
-    dot: 'bg-[var(--color-danger)]',
+      'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
+    dot: 'bg-[var(--status-danger)]',
   },
   disabled: {
     kind: 'status',
-    container:
-      'border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] text-[var(--qrew-muted)]',
-    dot: 'bg-[var(--qrew-muted)]',
+    container: 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-muted)]',
+    dot: 'bg-[var(--text-muted)]',
   },
   super_admin: {
     kind: 'role',
@@ -123,11 +122,11 @@ const STATUS_BADGES: Record<string, BadgeStyle> = {
   shared: {
     kind: 'role',
     container:
-      'border-[var(--color-info-border)] bg-[var(--color-info-bg)] text-[var(--color-info)]',
+      'border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]',
   },
   authn: {
     kind: 'role',
-    container: 'border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] text-[var(--qrew-text)]',
+    container: 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)]',
   },
 };
 
@@ -148,7 +147,7 @@ export function StatusBadge({ value, testId, className }: StatusBadgeProps) {
 
   const roleContainer =
     style?.container ??
-    'border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] text-[var(--qrew-text)]';
+    'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)]';
 
   return (
     <span

@@ -32,17 +32,17 @@ export default async function OfficeWorkspacePage(props: {
     return (
       <main
         data-workspace="office"
-        className="flex min-h-screen items-center justify-center bg-[var(--qrew-bg)] p-6 text-[var(--qrew-text)]"
+        className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] p-6 text-[var(--text-primary)]"
       >
         <section
           data-testid="office-access-denied"
           className="qrew-card-surface w-full max-w-md space-y-4 p-8 text-center"
         >
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]">
             <ShieldAlert className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h1 className="text-lg font-bold text-[var(--qrew-text)]">Office Access Restricted</h1>
-          <p className="text-[13px] leading-relaxed text-[var(--qrew-muted)]">
+          <h1 className="text-lg font-bold text-[var(--text-primary)]">Office Access Restricted</h1>
+          <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">
             This office does not exist, has been archived, or your current membership does not grant
             access to this office scope.
           </p>

@@ -96,11 +96,11 @@ export function ForgotPasswordForm({ tenant }: ForgotPasswordFormProps) {
           </button>
         </form>
 
-        <div className="border-t border-[var(--qrew-border-subtle)] pt-4 text-center text-xs text-[var(--qrew-muted)]">
+        <div className="border-t border-[var(--border-subtle)] pt-4 text-center text-xs text-[var(--text-muted)]">
           Remembered your password?{' '}
           <Link
             href={`/t/${tenant.slug}/login`}
-            className="font-semibold text-[var(--panel-accent)] hover:underline"
+            className="font-semibold text-[var(--text-link)] hover:underline"
           >
             Back to {tenant.name} sign in
           </Link>

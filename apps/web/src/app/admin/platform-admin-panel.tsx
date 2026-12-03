@@ -388,7 +388,7 @@ export function PlatformAdminPanel({
       subtitle={
         <div data-testid="admin-user-email" className="flex flex-wrap items-center gap-1.5">
           <span>Signed in as</span>
-          <strong className="text-[var(--qrew-text)]">{initialUser.email}</strong>
+          <strong className="text-[var(--text-primary)]">{initialUser.email}</strong>
           <span>· Role:</span>
           <StatusBadge value={effectiveRoleKey} testId="admin-role-badge" />
           <span>· Personal 2FA:</span>
@@ -398,25 +398,25 @@ export function PlatformAdminPanel({
       navItems={navItems}
       onSignOut={handleSignOut}
       sidebarTopSlot={
-        <div className="rounded-md border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] p-2.5">
-          <div className="text-[10px] font-semibold tracking-wider text-[var(--panel-accent)] uppercase">
+        <div className="rounded-md border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-2.5">
+          <div className="text-[10px] font-semibold tracking-wider text-[var(--text-link)] uppercase">
             Privileged Operator Scope
           </div>
-          <div className="mt-1 text-[11.5px] leading-snug text-[var(--qrew-muted)]">
+          <div className="mt-1 text-[11.5px] leading-snug text-[var(--text-muted)]">
             Platform governance is isolated from customer tenant workspaces.
           </div>
         </div>
       }
       sidebarFooterSlot={
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--panel-btn)] text-xs font-bold text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-default)] text-xs font-bold text-white">
             {getInitials(initialUser.name || initialUser.email)}
           </div>
           <div className="min-w-0">
-            <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+            <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
               {initialUser.name}
             </div>
-            <div className="truncate text-[11px] text-[var(--qrew-muted)]">{initialUser.email}</div>
+            <div className="truncate text-[11px] text-[var(--text-muted)]">{initialUser.email}</div>
           </div>
         </div>
       }
@@ -489,74 +489,74 @@ export function PlatformAdminPanel({
           </section>
 
           <section className="qrew-card-surface p-6">
-            <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
               Control Plane Sections
             </h2>
-            <p className="mt-1 text-xs text-[var(--qrew-muted)]">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               Select a section from the sidebar or jump directly below.
             </p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <button
                 type="button"
                 onClick={() => setActiveTab('security')}
-                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--text-link)]"
               >
                 <div>
-                  <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                  <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">
                     Security &amp; 2FA
                   </div>
-                  <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                  <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                     Policy &amp; TOTP
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('admins')}
-                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--text-link)]"
               >
                 <div>
-                  <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                  <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">
                     Administrators
                   </div>
-                  <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                  <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                     {admins.length} operators
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('tenants')}
-                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--text-link)]"
               >
                 <div>
-                  <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                  <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">
                     Tenant Oversight
                   </div>
-                  <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                  <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                     {tenants.length} organizations
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
               </button>
 
               <Link
                 href="/admin/monitoring"
-                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--text-link)]"
               >
                 <div>
-                  <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                  <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">
                     Monitoring
                   </div>
-                  <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                  <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                     Health &amp; Audit
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
               </Link>
             </div>
           </section>
@@ -570,16 +570,16 @@ export function PlatformAdminPanel({
           className="qrew-card-surface overflow-hidden"
           data-testid="platform-security-card"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--panel-accent-light)] text-[var(--panel-accent)]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent-subtle)] text-[var(--text-link)]">
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                   Platform Security &amp; 2FA
                 </h2>
-                <p className="text-[12.5px] text-[var(--qrew-muted)]">
+                <p className="text-[12.5px] text-[var(--text-muted)]">
                   Manage global platform MFA enforcement and your personal authenticator factor.
                 </p>
               </div>
@@ -589,10 +589,10 @@ export function PlatformAdminPanel({
 
           <div className="grid gap-5 p-5 lg:grid-cols-2">
             <div className="qrew-nested-surface p-4">
-              <h3 className="text-sm font-semibold text-[var(--qrew-text)]">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Global Enforcement Policy
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--qrew-muted)]">
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
                 When active, all platform operators must enroll and verify TOTP before unlocking
                 administrative endpoints.
               </p>
@@ -617,14 +617,14 @@ export function PlatformAdminPanel({
                       </span>
                     </button>
                     {!requirePlatformMfa && !mfaEnabled ? (
-                      <p className="text-xs text-[var(--color-warning)]">
+                      <p className="text-xs text-[var(--status-warning)]">
                         Enable your personal 2FA first before turning on platform-wide enforcement
                         so you do not lock yourself out.
                       </p>
                     ) : null}
                   </div>
                 ) : (
-                  <p className="rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-3 py-2 text-xs text-[var(--qrew-muted)]">
+                  <p className="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-muted)]">
                     Only a <code>super_admin</code> can toggle platform-wide 2FA enforcement.
                   </p>
                 )}
@@ -632,7 +632,7 @@ export function PlatformAdminPanel({
             </div>
 
             <div className="qrew-nested-surface p-4">
-              <h3 className="mb-3 text-sm font-semibold text-[var(--qrew-text)]">
+              <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
                 Your Personal 2FA
               </h3>
 
@@ -662,14 +662,14 @@ export function PlatformAdminPanel({
                   </form>
                 ) : (
                   <div className="space-y-4">
-                    <div className="space-y-2 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-3.5 text-xs">
+                    <div className="space-y-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 text-xs">
                       {totpSecret ? (
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span>
                             Manual setup key:{' '}
                             <code
                               data-testid="panel-mfa-secret"
-                              className="font-mono font-semibold text-[var(--panel-accent)]"
+                              className="font-mono font-semibold text-[var(--text-link)]"
                             >
                               {totpSecret}
                             </code>
@@ -678,13 +678,13 @@ export function PlatformAdminPanel({
                         </div>
                       ) : null}
                       <div className="break-all">
-                        <span className="text-[var(--qrew-muted)]">TOTP URI: </span>
+                        <span className="text-[var(--text-muted)]">TOTP URI: </span>
                         <code data-testid="panel-mfa-totp-uri" className="font-mono">
                           {totpURI}
                         </code>
                       </div>
                       {backupCodes.length > 0 ? (
-                        <div className="text-[var(--qrew-muted)]">
+                        <div className="text-[var(--text-muted)]">
                           Backup codes: <code className="font-mono">{backupCodes.join(', ')}</code>
                         </div>
                       ) : null}
@@ -719,7 +719,7 @@ export function PlatformAdminPanel({
                   </div>
                 )
               ) : requirePlatformMfa ? (
-                <div className="rounded-md border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-3 text-xs text-[var(--color-success)]">
+                <div className="rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 text-xs text-[var(--status-success)]">
                   Personal 2FA is active. Turn off the platform-wide 2FA requirement first before
                   disabling your personal authenticator.
                 </div>
@@ -758,13 +758,13 @@ export function PlatformAdminPanel({
           <section
             className={`qrew-card-surface overflow-hidden ${isSuperAdmin ? 'xl:col-span-8' : 'xl:col-span-12'}`}
           >
-            <div className="flex flex-col gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+            <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                 Platform Administrators ({filteredAdmins.length})
               </h2>
               <div className="relative min-w-[200px] sm:w-56">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                   aria-hidden="true"
                 />
                 <input
@@ -779,7 +779,7 @@ export function PlatformAdminPanel({
             </div>
 
             {filteredAdmins.length === 0 ? (
-              <p className="px-5 py-8 text-center text-[13px] text-[var(--qrew-muted)]">
+              <p className="px-5 py-8 text-center text-[13px] text-[var(--text-muted)]">
                 No platform administrators found.
               </p>
             ) : (
@@ -797,7 +797,7 @@ export function PlatformAdminPanel({
                       {isSuperAdmin ? <th className="px-4 py-2.5 text-right">Action</th> : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {filteredAdmins.map((admin) => (
                       <tr
                         key={admin.id}
@@ -805,8 +805,10 @@ export function PlatformAdminPanel({
                         className="qrew-table-row"
                       >
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-[var(--qrew-text)]">{admin.name}</div>
-                          <div className="text-xs text-[var(--qrew-muted)]">{admin.email}</div>
+                          <div className="font-semibold text-[var(--text-primary)]">
+                            {admin.name}
+                          </div>
+                          <div className="text-xs text-[var(--text-muted)]">{admin.email}</div>
                         </td>
                         <td className="px-4 py-3">
                           <StatusBadge value={admin.roleKey} />
@@ -833,7 +835,7 @@ export function PlatformAdminPanel({
                                 {admin.status === 'active' ? 'Revoke' : 'Restore'}
                               </button>
                             ) : (
-                              <span className="text-xs text-[var(--qrew-muted)]">—</span>
+                              <span className="text-xs text-[var(--text-muted)]">—</span>
                             )}
                           </td>
                         ) : null}
@@ -847,15 +849,15 @@ export function PlatformAdminPanel({
 
           {isSuperAdmin ? (
             <section className="qrew-card-surface flex flex-col xl:col-span-4">
-              <div className="flex items-center gap-2 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
-                <UserPlus className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-                <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+              <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] px-5 py-4">
+                <UserPlus className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                   Provision Platform Admin
                 </h2>
               </div>
 
               <div className="flex-1 p-5">
-                <p className="mb-4 text-xs leading-relaxed text-[var(--qrew-muted)]">
+                <p className="mb-4 text-xs leading-relaxed text-[var(--text-muted)]">
                   Target account must already exist, have a verified email address, and belong to
                   zero customer tenants.
                 </p>
@@ -916,16 +918,16 @@ export function PlatformAdminPanel({
           className="qrew-card-surface overflow-hidden"
           data-testid="platform-view-tenants"
         >
-          <div className="flex flex-col gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-              <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+              <Building2 className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                 Tenant Oversight ({filteredTenants.length})
               </h2>
             </div>
             <div className="relative min-w-[200px] sm:w-64">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                 aria-hidden="true"
               />
               <input
@@ -940,7 +942,7 @@ export function PlatformAdminPanel({
           </div>
 
           {filteredTenants.length === 0 ? (
-            <p className="px-5 py-8 text-center text-[13px] text-[var(--qrew-muted)]">
+            <p className="px-5 py-8 text-center text-[13px] text-[var(--text-muted)]">
               No customer tenants found.
             </p>
           ) : (
@@ -959,18 +961,18 @@ export function PlatformAdminPanel({
                     <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {filteredTenants.map((tenant) => (
                     <tr
                       key={tenant.id}
                       data-testid={`platform-tenant-row-${tenant.slug}`}
                       className="qrew-table-row"
                     >
-                      <td className="px-4 py-3 font-semibold text-[var(--qrew-text)]">
+                      <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">
                         {tenant.name}
                       </td>
                       <td className="px-4 py-3">
-                        <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--qrew-muted)]">
+                        <code className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)]">
                           {tenant.slug}
                         </code>
                       </td>
@@ -980,8 +982,8 @@ export function PlatformAdminPanel({
                           testId={`tenant-status-${tenant.slug}`}
                         />
                       </td>
-                      <td className="px-4 py-3 text-[var(--qrew-text)]">{tenant.memberCount}</td>
-                      <td className="px-4 py-3 text-[var(--qrew-text)]">{tenant.officeCount}</td>
+                      <td className="px-4 py-3 text-[var(--text-primary)]">{tenant.memberCount}</td>
+                      <td className="px-4 py-3 text-[var(--text-primary)]">{tenant.officeCount}</td>
                       <td className="px-4 py-3 text-right">
                         <button
                           type="button"

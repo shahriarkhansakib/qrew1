@@ -63,9 +63,9 @@ export default async function HomePage() {
   const workspaceHref = access?.defaultRedirectPath ?? '/dashboard';
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--qrew-bg)] text-[var(--qrew-text)]">
+    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Sticky Navbar matching wiring.qrew/interfaces/landing */}
-      <header className="sticky top-0 z-30 border-b border-[var(--qrew-border)] bg-[var(--qrew-bg)]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-default)] bg-[var(--bg-canvas)]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center">
@@ -82,7 +82,7 @@ export default async function HomePage() {
 
           <div className="flex items-center gap-2">
             {access ? (
-              <span className="hidden rounded-full border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-3 py-1 text-xs font-medium text-[var(--color-success)] md:inline-flex">
+              <span className="hidden rounded-full border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-1 text-xs font-medium text-[var(--status-success)] md:inline-flex">
                 Signed in as {access.user.email}
               </span>
             ) : null}
@@ -119,23 +119,23 @@ export default async function HomePage() {
 
       {/* Hero Section */}
       <section
-        className="border-b border-[var(--qrew-border)] py-14 text-center sm:py-20"
+        className="border-b border-[var(--border-default)] py-14 text-center sm:py-20"
         style={{
           background:
-            'radial-gradient(circle at 50% 20%, var(--qrew-surface-muted) 0%, var(--qrew-bg) 70%)',
+            'radial-gradient(circle at 50% 20%, var(--bg-subtle) 0%, var(--bg-canvas) 70%)',
         }}
       >
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-3.5 py-1.5 text-xs font-semibold text-[var(--panel-accent)]">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-link)]">
             <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Multi-Tenant B2B Office Management Platform</span>
           </div>
 
-          <h1 className="mx-auto mb-5 max-w-[860px] text-3xl leading-[1.15] font-extrabold tracking-[-1px] text-[var(--qrew-text)] sm:text-[44px]">
+          <h1 className="mx-auto mb-5 max-w-[860px] text-3xl leading-[1.15] font-extrabold tracking-[-1px] text-[var(--text-primary)] sm:text-[44px]">
             Qrew — Hierarchical Multi-Tenant Access Control &amp; Operations
           </h1>
 
-          <p className="mx-auto mb-9 max-w-[680px] text-base leading-relaxed text-[var(--qrew-muted)] sm:text-[17px]">
+          <p className="mx-auto mb-9 max-w-[680px] text-base leading-relaxed text-[var(--text-muted)] sm:text-[17px]">
             Run multi-office operations with server-enforced tenant isolation, granular custom
             roles, auditable team access, and dedicated platform oversight.
           </p>
@@ -172,11 +172,11 @@ export default async function HomePage() {
           </nav>
 
           {/* Hero Metrics Ribbon */}
-          <div className="mx-auto grid max-w-[960px] grid-cols-1 gap-4 rounded-lg border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-6 py-5 text-left sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mx-auto grid max-w-[960px] grid-cols-1 gap-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] px-6 py-5 text-left sm:grid-cols-2 lg:grid-cols-4">
             {RIBBON_METRICS.map((item) => (
               <div key={item.value} className="flex flex-col gap-1">
-                <div className="text-[17px] font-bold text-[var(--qrew-text)]">{item.value}</div>
-                <div className="text-xs text-[var(--qrew-muted)]">{item.label}</div>
+                <div className="text-[17px] font-bold text-[var(--text-primary)]">{item.value}</div>
+                <div className="text-xs text-[var(--text-muted)]">{item.label}</div>
               </div>
             ))}
           </div>
@@ -189,13 +189,13 @@ export default async function HomePage() {
           {CAPABILITIES.map((item) => (
             <article
               key={item.title}
-              className="flex flex-col gap-3 rounded-lg border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] p-6 transition-all hover:-translate-y-0.5 hover:border-[var(--panel-accent)] hover:shadow-sm"
+              className="flex flex-col gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-6 transition-all hover:-translate-y-0.5 hover:border-[var(--text-link)] hover:shadow-sm"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface)]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                 {item.icon}
               </div>
-              <h2 className="text-[15px] font-bold text-[var(--qrew-text)]">{item.title}</h2>
-              <p className="text-[13px] leading-relaxed text-[var(--qrew-muted)]">
+              <h2 className="text-[15px] font-bold text-[var(--text-primary)]">{item.title}</h2>
+              <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">
                 {item.description}
               </p>
             </article>
@@ -203,27 +203,27 @@ export default async function HomePage() {
         </section>
 
         <section className="qrew-card-surface p-6">
-          <h2 className="text-xs font-bold tracking-[0.8px] text-[var(--panel-accent)] uppercase">
+          <h2 className="text-xs font-bold tracking-[0.8px] text-[var(--text-link)] uppercase">
             Security &amp; Operations Guarantee
           </h2>
-          <ul className="mt-4 grid gap-3 text-[13.5px] text-[var(--qrew-text)] md:grid-cols-3">
+          <ul className="mt-4 grid gap-3 text-[13.5px] text-[var(--text-primary)] md:grid-cols-3">
             <li className="flex items-start gap-2.5">
               <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-success)]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-success)]"
                 aria-hidden="true"
               />
               <span>Strict tenant and office access boundaries validated per request</span>
             </li>
             <li className="flex items-start gap-2.5">
               <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-success)]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-success)]"
                 aria-hidden="true"
               />
               <span>Immediate revocation of member and office permissions</span>
             </li>
             <li className="flex items-start gap-2.5">
               <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-success)]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-success)]"
                 aria-hidden="true"
               />
               <span>Live tenant telemetry and global platform audit stream</span>
@@ -232,8 +232,8 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] py-6">
-        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-3 px-4 text-xs text-[var(--qrew-muted)] sm:flex-row sm:px-6">
+      <footer className="border-t border-[var(--border-default)] bg-[var(--bg-subtle)] py-6">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-3 px-4 text-xs text-[var(--text-muted)] sm:flex-row sm:px-6">
           <span>Qrew — Enterprise Multi-Tenant Access Control Platform</span>
           <span>Same-origin session security &amp; PostgreSQL row isolation</span>
         </div>

@@ -95,18 +95,18 @@ export default function RegisterPage() {
         <div className="space-y-4">
           <div
             data-testid="register-success"
-            className="rounded-lg border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-4 text-sm text-[var(--qrew-text)]"
+            className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 text-sm text-[var(--text-primary)]"
           >
             <div className="flex items-start gap-3">
               <MailCheck
-                className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-success)]"
+                className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-success)]"
                 aria-hidden="true"
               />
               <div className="space-y-1">
                 <p className="font-semibold">
                   Check your email to verify your account before signing in.
                 </p>
-                <p className="text-xs text-[var(--qrew-muted)]">
+                <p className="text-xs text-[var(--text-muted)]">
                   Verification sent to <strong>{registeredEmail}</strong>.
                 </p>
               </div>
@@ -192,9 +192,9 @@ export default function RegisterPage() {
         </form>
       )}
 
-      <p className="mt-5 text-center text-sm text-[var(--qrew-muted)]">
+      <p className="mt-5 text-center text-sm text-[var(--text-muted)]">
         Already have an account?{' '}
-        <Link href="/login" className="font-semibold text-[var(--panel-accent)] hover:underline">
+        <Link href="/login" className="font-semibold text-[var(--text-link)] hover:underline">
           Sign in
         </Link>
       </p>

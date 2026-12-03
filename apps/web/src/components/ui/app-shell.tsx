@@ -122,16 +122,14 @@ export function AppShell({
             : 'group flex w-full items-center justify-between gap-2.5 rounded-md border px-2.5 py-2 text-left text-[13.5px] transition-all';
 
           const stateClasses = item.active
-            ? 'border-[var(--panel-accent-hover)] border-l-[3.5px] border-l-[var(--panel-accent)] bg-[var(--panel-accent-light)] font-semibold text-[var(--panel-accent)] shadow-xs'
-            : 'border-transparent font-medium text-[var(--qrew-muted)] hover:bg-[var(--panel-accent-light)] hover:text-[var(--qrew-text)]';
+            ? 'border-[var(--accent-border)] border-l-[3.5px] border-l-[var(--accent-default)] bg-[var(--accent-subtle)] font-semibold text-[var(--text-link)] shadow-xs'
+            : 'border-transparent font-medium text-[var(--text-muted)] hover:bg-[var(--accent-subtle)] hover:text-[var(--text-primary)]';
 
           const resolvedTestId = isMobile && item.testId ? `${item.testId}-mobile` : item.testId;
           const content = isCompact ? (
             <span
               className={
-                item.active
-                  ? 'text-[var(--panel-accent)]'
-                  : 'group-hover:text-[var(--panel-accent)]'
+                item.active ? 'text-[var(--text-link)]' : 'group-hover:text-[var(--text-link)]'
               }
             >
               {item.icon}
@@ -142,8 +140,8 @@ export function AppShell({
                 <span
                   className={
                     item.active
-                      ? 'shrink-0 text-[var(--panel-accent)]'
-                      : 'shrink-0 text-[var(--qrew-muted)] group-hover:text-[var(--panel-accent)]'
+                      ? 'shrink-0 text-[var(--text-link)]'
+                      : 'shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-link)]'
                   }
                 >
                   {item.icon}
@@ -151,7 +149,7 @@ export function AppShell({
                 <span className="truncate">{item.label}</span>
               </span>
               {item.badge ? (
-                <span className="rounded-full border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--qrew-muted)]">
+                <span className="rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
                   {item.badge}
                 </span>
               ) : null}
@@ -213,8 +211,8 @@ export function AppShell({
                   aria-hidden="true"
                   className={
                     isCompact
-                      ? 'my-1.5 h-px w-6 bg-[var(--qrew-border)]'
-                      : 'mx-1 my-1.5 h-px bg-[var(--qrew-border)]'
+                      ? 'my-1.5 h-px w-6 bg-[var(--border-default)]'
+                      : 'mx-1 my-1.5 h-px bg-[var(--border-default)]'
                   }
                 />
               ) : null}
@@ -230,16 +228,16 @@ export function AppShell({
     <div
       data-testid={testId}
       data-workspace={workspace}
-      className="flex min-h-screen bg-[var(--qrew-bg)] text-[var(--qrew-text)]"
+      className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]"
     >
       {/* Desktop Collapsible Sidebar (wiring.qrew shell) */}
       <aside
-        className={`hidden shrink-0 flex-col border-r border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen ${
+        className={`hidden shrink-0 flex-col border-r border-[var(--border-default)] bg-[var(--bg-subtle)] transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen ${
           collapsed ? 'w-[68px]' : 'w-[256px]'
         }`}
       >
         <div
-          className={`flex h-[60px] shrink-0 items-center border-b border-[var(--qrew-border)] ${
+          className={`flex h-[60px] shrink-0 items-center border-b border-[var(--border-default)] ${
             collapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
@@ -249,7 +247,7 @@ export function AppShell({
               onClick={toggleCollapsed}
               title="Expand sidebar (Ctrl+B)"
               aria-label="Expand sidebar"
-              className="flex items-center justify-center rounded-md p-1 transition-colors hover:bg-[var(--panel-accent-light)]"
+              className="flex items-center justify-center rounded-md p-1 transition-colors hover:bg-[var(--accent-subtle)]"
             >
               <BrandMark brandName={brandName} monogram={brandMonogram} compact />
             </button>
@@ -261,7 +259,7 @@ export function AppShell({
                 onClick={toggleCollapsed}
                 title="Collapse sidebar (Ctrl+B)"
                 aria-label="Collapse sidebar"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent text-[var(--qrew-muted)] transition-colors hover:border-[var(--panel-accent-hover)] hover:bg-[var(--panel-accent-light)] hover:text-[var(--panel-accent)]"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent text-[var(--text-muted)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] hover:text-[var(--text-link)]"
               >
                 <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -270,21 +268,23 @@ export function AppShell({
         </div>
 
         {!collapsed && sidebarTopSlot ? (
-          <div className="border-b border-[var(--qrew-border)] px-3 py-2.5">{sidebarTopSlot}</div>
+          <div className="border-b border-[var(--border-default)] px-3 py-2.5">
+            {sidebarTopSlot}
+          </div>
         ) : null}
 
         <div className="flex-1 overflow-y-auto">{renderNavList(false)}</div>
 
         {!collapsed && sidebarFooterSlot ? (
-          <div className="border-t border-[var(--qrew-border)] p-3">{sidebarFooterSlot}</div>
+          <div className="border-t border-[var(--border-default)] p-3">{sidebarFooterSlot}</div>
         ) : collapsed ? (
-          <div className="flex justify-center border-t border-[var(--qrew-border)] py-3">
+          <div className="flex justify-center border-t border-[var(--border-default)] py-3">
             <button
               type="button"
               onClick={toggleCollapsed}
               title="Expand sidebar (Ctrl+B)"
               aria-label="Expand sidebar"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--qrew-muted)] hover:bg-[var(--panel-accent-light)] hover:text-[var(--panel-accent)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--accent-subtle)] hover:text-[var(--text-link)]"
             >
               <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -301,26 +301,26 @@ export function AppShell({
             className="fixed inset-0 bg-[#090d16]/60 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] text-[var(--qrew-text)] shadow-xl">
-            <div className="flex h-[60px] items-center justify-between border-b border-[var(--qrew-border)] px-4">
+          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)] shadow-xl">
+            <div className="flex h-[60px] items-center justify-between border-b border-[var(--border-default)] px-4">
               <BrandMark brandName={brandName} subtitle={scopeLabel} monogram={brandMonogram} />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
-                className="rounded-md p-1.5 text-[var(--qrew-muted)] hover:bg-[var(--qrew-surface-hover)] hover:text-[var(--qrew-text)]"
+                className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             {sidebarTopSlot ? (
-              <div className="border-b border-[var(--qrew-border)] px-3 py-2.5">
+              <div className="border-b border-[var(--border-default)] px-3 py-2.5">
                 {sidebarTopSlot}
               </div>
             ) : null}
             <div className="flex-1 overflow-y-auto">{renderNavList(true)}</div>
             {sidebarFooterSlot ? (
-              <div className="border-t border-[var(--qrew-border)] p-3">{sidebarFooterSlot}</div>
+              <div className="border-t border-[var(--border-default)] p-3">{sidebarFooterSlot}</div>
             ) : null}
           </aside>
         </div>
@@ -328,14 +328,14 @@ export function AppShell({
 
       {/* Main Wrapper & Sticky Topbar */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[var(--qrew-border)] bg-[var(--qrew-bg)]/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-[var(--border-default)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
           <div className="mx-auto flex min-h-[60px] max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex shrink-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] text-[var(--qrew-text)] hover:bg-[var(--qrew-surface-muted)] lg:hidden"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] lg:hidden"
               >
                 <Menu className="h-4 w-4" />
               </button>
@@ -364,11 +364,11 @@ export function AppShell({
 
         <main className="mx-auto w-full max-w-[1400px] flex-1 space-y-6 px-4 py-6 sm:px-6">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-bold tracking-[-0.5px] text-[var(--qrew-text)]">
+            <h1 className="text-2xl font-bold tracking-[-0.5px] text-[var(--text-primary)]">
               {title}
             </h1>
             {subtitle ? (
-              <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--qrew-muted)]">
+              <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--text-muted)]">
                 {subtitle}
               </div>
             ) : null}

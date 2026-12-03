@@ -150,10 +150,10 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
   function renderOrganizationsCard(colClassName: string) {
     return (
       <div className={`qrew-card-surface flex flex-col ${colClassName}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <Building2 className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-            <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+            <Building2 className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
               Your Organizations ({filteredTenants.length})
             </h2>
           </div>
@@ -161,7 +161,7 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
             {tenants.length > 3 || activeTab === 'tenants' ? (
               <div className="relative w-full sm:w-56">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                   aria-hidden="true"
                 />
                 <input
@@ -189,13 +189,13 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
 
         <div className="flex-1 p-5">
           {tenants.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[var(--qrew-border-strong)] bg-[var(--qrew-surface-nested)] p-8 text-center text-sm text-[var(--qrew-muted)]">
+            <div className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] p-8 text-center text-sm text-[var(--text-muted)]">
               No tenants yet. Create your first organization{' '}
               {activeTab === 'tenants' ? (
                 <button
                   type="button"
                   onClick={() => setActiveTab('hub')}
-                  className="font-semibold text-[var(--panel-accent)] hover:underline"
+                  className="font-semibold text-[var(--text-link)] hover:underline"
                 >
                   from Universal Hub
                 </button>
@@ -205,7 +205,7 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
               .
             </div>
           ) : filteredTenants.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[var(--qrew-border-strong)] bg-[var(--qrew-surface-nested)] p-8 text-center text-sm text-[var(--qrew-muted)]">
+            <div className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] p-8 text-center text-sm text-[var(--text-muted)]">
               No organizations match &ldquo;{tenantSearch}&rdquo;.
             </div>
           ) : (
@@ -218,7 +218,7 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
                     key={tenant.id}
                     data-testid={`tenant-item-${tenant.slug}`}
                     data-tenant-id={tenant.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-4 py-3.5 transition-all hover:border-[var(--panel-accent)]"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3.5 transition-all hover:border-[var(--text-link)]"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -227,21 +227,21 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
                           onClick={(e) =>
                             void handleNavigateToTenant(e, tenant.slug, workspacePath, true)
                           }
-                          className="truncate text-sm font-semibold text-[var(--qrew-text)] transition-colors hover:text-[var(--panel-accent)] hover:underline"
+                          className="truncate text-sm font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--text-link)] hover:underline"
                         >
                           {tenant.name}
                         </a>
                         <StatusBadge value={tenant.roleKey} />
                         <StatusBadge value={tenant.status} />
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--qrew-muted)]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
                         <span>Sub-platform:</span>
                         <a
                           href={workspacePath}
                           onClick={(e) =>
                             void handleNavigateToTenant(e, tenant.slug, workspacePath, true)
                           }
-                          className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-[11px] transition-colors hover:border-[var(--panel-accent)] hover:text-[var(--panel-accent)]"
+                          className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] transition-colors hover:border-[var(--text-link)] hover:text-[var(--text-link)]"
                         >
                           /t/{tenant.slug}
                         </a>
@@ -294,7 +294,7 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
       subtitle={
         <div className="flex flex-wrap items-center gap-2">
           <span>Signed in as</span>
-          <strong className="text-[var(--qrew-text)]">{initialUser.name}</strong>
+          <strong className="text-[var(--text-primary)]">{initialUser.name}</strong>
           <span className="rounded-[4px] border border-[#bfdbfe] bg-[#eff6ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8] dark:border-[rgba(37,99,235,0.4)] dark:bg-[rgba(37,99,235,0.2)] dark:text-[#93c5fd]">
             Universal Account
           </span>
@@ -302,7 +302,7 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
             <span>· 2FA:</span>
             <span
               data-testid="dashboard-mfa-status"
-              className="rounded-[4px] border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--qrew-text)]"
+              className="rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]"
             >
               {initialUser.mfaEnabled ? 'Enabled' : 'Off'}
             </span>
@@ -322,28 +322,28 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
       navItems={navItems}
       onSignOut={handleSignOut}
       sidebarTopSlot={
-        <div className="space-y-1.5 rounded-md border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] p-2.5">
-          <div className="text-[10px] font-semibold tracking-wider text-[var(--panel-accent)] uppercase">
+        <div className="space-y-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-2.5">
+          <div className="text-[10px] font-semibold tracking-wider text-[var(--text-link)] uppercase">
             Platform Identity
           </div>
-          <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+          <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
             {initialUser.name}
           </div>
-          <div className="text-[11px] text-[var(--qrew-muted)]">
+          <div className="text-[11px] text-[var(--text-muted)]">
             Create organizations here, then open each dedicated tenant sub-platform.
           </div>
         </div>
       }
       sidebarFooterSlot={
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--panel-btn)] text-xs font-bold text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-default)] text-xs font-bold text-white">
             {getInitials(initialUser.name || initialUser.email)}
           </div>
           <div className="min-w-0">
-            <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+            <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
               {initialUser.name}
             </div>
-            <div data-testid="user-email" className="truncate text-[11px] text-[var(--qrew-muted)]">
+            <div data-testid="user-email" className="truncate text-[11px] text-[var(--text-muted)]">
               Signed in as <strong>{initialUser.email}</strong>
             </div>
           </div>
@@ -397,12 +397,14 @@ export function UniversalHub({ initialUser, initialTenants }: UniversalHubProps)
             {renderOrganizationsCard('xl:col-span-7')}
 
             <div className="qrew-card-surface flex flex-col xl:col-span-5">
-              <div className="flex items-center gap-2 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
-                <Plus className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-                <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">Create tenant</h2>
+              <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] px-5 py-4">
+                <Plus className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+                  Create tenant
+                </h2>
               </div>
               <div className="space-y-4 p-5">
-                <p className="text-xs leading-relaxed text-[var(--qrew-muted)]">
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
                   Creating a tenant sets up an isolated workspace at{' '}
                   <code className="font-mono">/t/&lt;slug&gt;</code> with you as{' '}
                   <code className="font-mono">tenant_owner</code>. Invited team members get

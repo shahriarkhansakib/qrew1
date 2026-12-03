@@ -141,24 +141,24 @@ export function CustomRolesMemberDialog({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
     >
       <div className="qrew-card-surface flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--panel-accent-light)] text-[var(--panel-accent)]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent-subtle)] text-[var(--text-link)]">
               <Shield className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-[11px] font-semibold tracking-wider text-[var(--panel-accent)] uppercase">
+              <div className="text-[11px] font-semibold tracking-wider text-[var(--text-link)] uppercase">
                 {scopeLabel}
               </div>
               <h2
                 id="custom-roles-dialog-title"
-                className="text-[15px] font-bold text-[var(--qrew-text)]"
+                className="text-[15px] font-bold text-[var(--text-primary)]"
               >
                 Custom Roles · {targetName}
               </h2>
-              <p className="text-xs text-[var(--qrew-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 {targetEmail} · Base role:{' '}
-                <strong className="text-[var(--qrew-text)]">{primaryRoleName}</strong> (
+                <strong className="text-[var(--text-primary)]">{primaryRoleName}</strong> (
                 <code className="font-mono">{primaryRoleKey}</code>)
               </p>
             </div>
@@ -169,7 +169,7 @@ export function CustomRolesMemberDialog({
             aria-label="Close custom roles dialog"
             data-testid="close-custom-roles-dialog-btn"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[var(--qrew-muted)] transition-colors hover:bg-[var(--qrew-surface-muted)] hover:text-[var(--qrew-text)]"
+            className="rounded-md p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -187,11 +187,11 @@ export function CustomRolesMemberDialog({
 
           {/* Attached Custom Roles */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold tracking-wide text-[var(--qrew-muted)] uppercase">
+            <h3 className="text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
               Attached Custom Roles ({attachedRoles.length})
             </h3>
             {attachedRoles.length === 0 ? (
-              <div className="rounded-md border border-dashed border-[var(--qrew-border-strong)] bg-[var(--qrew-surface-nested)] px-3.5 py-2.5 text-xs text-[var(--qrew-muted)]">
+              <div className="rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
                 No extra custom roles attached yet. Attach an existing custom role below or create a
                 new one.
               </div>
@@ -201,10 +201,10 @@ export function CustomRolesMemberDialog({
                   <span
                     key={role.id}
                     data-testid={`dialog-attached-role-${role.key}`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] px-2.5 py-1 text-xs font-medium text-[var(--qrew-text)]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
                   >
                     <span>{role.name}</span>
-                    <code className="font-mono text-[10.5px] text-[var(--qrew-muted)]">
+                    <code className="font-mono text-[10.5px] text-[var(--text-muted)]">
                       {role.key}
                     </code>
                     <button
@@ -213,7 +213,7 @@ export function CustomRolesMemberDialog({
                       aria-label={`Remove custom role ${role.name}`}
                       data-testid={`dialog-detach-role-${role.key}`}
                       onClick={() => void handleDetachClick(role.id)}
-                      className="rounded p-0.5 text-[var(--qrew-muted)] transition-colors hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
+                      className="rounded p-0.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)]"
                     >
                       <X className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -225,11 +225,11 @@ export function CustomRolesMemberDialog({
 
           {/* Attach Existing Custom Role */}
           <div className="qrew-nested-surface space-y-3 p-4">
-            <h3 className="text-sm font-semibold text-[var(--qrew-text)]">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               Attach existing custom role
             </h3>
             {attachableRoles.length === 0 ? (
-              <p className="text-xs text-[var(--qrew-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 {availableCustomRoles.length === 0
                   ? 'No custom roles have been created for this scope yet.'
                   : 'All eligible custom roles for this scope are already attached.'}
@@ -271,8 +271,8 @@ export function CustomRolesMemberDialog({
           {canCreateRole ? (
             <div className="qrew-nested-surface space-y-3 p-4">
               <div className="flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-[var(--qrew-text)]">
+                <Sparkles className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   Create &amp; add new custom role
                 </h3>
               </div>
@@ -331,7 +331,7 @@ export function CustomRolesMemberDialog({
                   </label>
                   <div className="relative">
                     <Search
-                      className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                      className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                       aria-hidden="true"
                     />
                     <input
@@ -345,9 +345,9 @@ export function CustomRolesMemberDialog({
                     />
                   </div>
 
-                  <div className="max-h-44 space-y-1 overflow-y-auto rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-2">
+                  <div className="max-h-44 space-y-1 overflow-y-auto rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-2">
                     {filteredPermissions.length === 0 ? (
-                      <p className="p-2 text-xs text-[var(--qrew-muted)]">
+                      <p className="p-2 text-xs text-[var(--text-muted)]">
                         No matching permissions.
                       </p>
                     ) : (
@@ -356,7 +356,7 @@ export function CustomRolesMemberDialog({
                         return (
                           <label
                             key={perm.key}
-                            className="flex cursor-pointer items-start gap-2 rounded px-2 py-1 text-xs transition-colors hover:bg-[var(--qrew-surface-muted)]"
+                            className="flex cursor-pointer items-start gap-2 rounded px-2 py-1 text-xs transition-colors hover:bg-[var(--bg-subtle)]"
                           >
                             <input
                               type="checkbox"
@@ -372,10 +372,10 @@ export function CustomRolesMemberDialog({
                               className="mt-0.5"
                             />
                             <div className="min-w-0">
-                              <div className="font-mono font-medium text-[var(--qrew-text)]">
+                              <div className="font-mono font-medium text-[var(--text-primary)]">
                                 {perm.key}
                               </div>
-                              <div className="text-[11px] text-[var(--qrew-muted)]">
+                              <div className="text-[11px] text-[var(--text-muted)]">
                                 {perm.description}
                               </div>
                             </div>
