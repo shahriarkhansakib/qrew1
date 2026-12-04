@@ -146,7 +146,7 @@ const LAYER_OPTIONS: ReadonlyArray<{
     value: 'auto',
     label: 'Auto',
     description: 'Automatically routes to Platform, Tenant, or Office based on your credentials.',
-    dotClass: 'bg-[var(--qrew-muted)]',
+    dotClass: 'bg-[var(--text-muted)]',
   },
   {
     value: 'platform',
@@ -449,9 +449,9 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
 
       {mfaStep ? (
         <form onSubmit={handleMfaVerify} className="space-y-4">
-          <div className="flex items-start gap-2.5 rounded-md border border-[var(--color-info-border)] bg-[var(--color-info-bg)] p-3 text-xs text-[var(--qrew-text)]">
+          <div className="flex items-start gap-2.5 rounded-md border border-[var(--status-info-border)] bg-[var(--status-info-bg)] p-3 text-xs text-[var(--text-primary)]">
             <ShieldCheck
-              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-info)]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-info)]"
               aria-hidden="true"
             />
             <span>
@@ -504,7 +504,7 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
           {/* 3-Layer Signing Mode Selector styled like wiring.qrew dashed workspace tabs */}
           <fieldset className="space-y-2">
             <legend className="qrew-label">Signing Layer</legend>
-            <div className="grid grid-cols-4 gap-1 rounded-lg border-[1.5px] border-dashed border-[var(--qrew-border-strong)] bg-[var(--qrew-surface-muted)] p-1">
+            <div className="grid grid-cols-4 gap-1 rounded-lg border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] p-1">
               {LAYER_OPTIONS.map((option) => {
                 const active = signingLayer === option.value;
                 return (
@@ -519,8 +519,8 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
                     }}
                     className={
                       active
-                        ? 'inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] px-2 py-1.5 text-xs font-semibold text-[var(--panel-accent)] shadow-xs'
-                        : 'inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1.5 text-xs font-medium text-[var(--qrew-muted)] transition-colors hover:bg-[var(--qrew-surface-hover)] hover:text-[var(--qrew-text)]'
+                        ? 'inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-2 py-1.5 text-xs font-semibold text-[var(--text-link)] shadow-xs'
+                        : 'inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]'
                     }
                   >
                     <span
@@ -532,7 +532,7 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
                 );
               })}
             </div>
-            <p className="text-[11px] text-[var(--qrew-muted)]">{activeLayerOption?.description}</p>
+            <p className="text-[11px] text-[var(--text-muted)]">{activeLayerOption?.description}</p>
           </fieldset>
 
           <form onSubmit={handleEmailSignIn} className="space-y-4">
@@ -561,7 +561,7 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
                 <Link
                   href="/forgot-password"
                   data-testid="forgot-password-link"
-                  className="text-xs font-medium text-[var(--panel-accent)] hover:underline"
+                  className="text-xs font-medium text-[var(--text-link)] hover:underline"
                 >
                   Forgot password?
                 </Link>
@@ -591,16 +591,16 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
               className="qrew-nested-surface space-y-2.5 p-3.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--qrew-text)]">
-                  <Sparkles className="h-3.5 w-3.5 text-[var(--panel-accent)]" />
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--text-link)]" />
                   <span>Demo Credentials ({DEMO_CREDENTIALS.length})</span>
                 </div>
-                <span className="rounded-[4px] border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--qrew-text)]">
+                <span className="rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-primary)]">
                   {DEMO_PASSWORD}
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-1 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-0.5">
+              <div className="grid grid-cols-4 gap-1 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5">
                 {(
                   [
                     { value: 'auto', label: `All (${DEMO_CREDENTIALS.length})` },
@@ -618,8 +618,8 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
                       onClick={() => setDemoScopeFilter(tab.value)}
                       className={
                         active
-                          ? 'rounded-[4px] bg-[var(--panel-accent-light)] px-1.5 py-1 text-[10px] font-semibold text-[var(--panel-accent)]'
-                          : 'rounded-[4px] px-1.5 py-1 text-[10px] font-medium text-[var(--qrew-muted)] hover:text-[var(--qrew-text)]'
+                          ? 'rounded-[4px] bg-[var(--accent-subtle)] px-1.5 py-1 text-[10px] font-semibold text-[var(--text-link)]'
+                          : 'rounded-[4px] px-1.5 py-1 text-[10px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }
                     >
                       {tab.label}
@@ -635,7 +635,7 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
                   <div
                     key={demo.id}
                     data-testid={`demo-credential-${demo.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-2.5 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-2"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
@@ -651,11 +651,11 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
                           )}
                           {demo.label}
                         </span>
-                        <span className="truncate text-[11px] font-medium text-[var(--qrew-text)]">
+                        <span className="truncate text-[11px] font-medium text-[var(--text-primary)]">
                           {demo.role}
                         </span>
                       </div>
-                      <div className="mt-0.5 truncate font-mono text-[11px] text-[var(--qrew-muted)]">
+                      <div className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-muted)]">
                         {demo.email}
                       </div>
                     </div>
@@ -696,7 +696,7 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
                           setPassword(demo.password);
                           void performPortalDemoSignIn(demo);
                         }}
-                        className="qrew-btn-compact border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] text-[var(--panel-accent)] hover:bg-[var(--panel-accent-hover)]"
+                        className="qrew-btn-compact border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--text-link)] hover:bg-[var(--accent-border)]"
                       >
                         Launch
                       </button>
@@ -705,7 +705,7 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
                 ))}
               </div>
 
-              <div className="flex items-center gap-1.5 text-[10px] text-[var(--qrew-muted)]">
+              <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
                 <Terminal className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>
                   Seed once locally with <code>pnpm db:seed:demo</code>.
@@ -716,10 +716,10 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-[var(--qrew-border)]" />
+              <div className="w-full border-t border-[var(--border-default)]" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-[var(--qrew-surface)] px-2.5 text-[var(--qrew-muted)]">
+              <span className="bg-[var(--bg-surface)] px-2.5 text-[var(--text-muted)]">
                 Or continue with
               </span>
             </div>
@@ -741,12 +741,12 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
             <span>{googleSubmitting ? 'Redirecting to Google...' : 'Continue with Google'}</span>
           </button>
 
-          <div className="space-y-1 text-center text-sm text-[var(--qrew-muted)]">
+          <div className="space-y-1 text-center text-sm text-[var(--text-muted)]">
             <p>
               New to Qrew?{' '}
               <Link
                 href="/register"
-                className="font-semibold text-[var(--panel-accent)] hover:underline"
+                className="font-semibold text-[var(--text-link)] hover:underline"
               >
                 Create an account
               </Link>
@@ -756,13 +756,13 @@ export function LoginForm({ showDemoCredentials }: LoginFormProps) {
               <Link
                 href="/verify-email"
                 data-testid="resend-verification-link"
-                className="font-semibold text-[var(--panel-accent)] hover:underline"
+                className="font-semibold text-[var(--text-link)] hover:underline"
               >
                 Resend verification email
               </Link>
             </p>
           </div>
-          <p className="text-center text-xs text-[var(--qrew-muted)]">
+          <p className="text-center text-xs text-[var(--text-muted)]">
             Invited team members sign in via their organization sub-platform URL (
             <code className="font-mono">/t/&lt;slug&gt;/login</code>).
           </p>

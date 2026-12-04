@@ -402,25 +402,25 @@ export function TenantMembersPanel({
     <section id="members" className="space-y-6" data-testid="members-panel">
       {/* Header + Action Forms */}
       <div className="qrew-card-surface overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--panel-accent-light)] text-[var(--panel-accent)]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent-subtle)] text-[var(--text-link)]">
               <Users className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+              <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                 Members, Invitations &amp; Office Assignments
               </h2>
-              <p className="text-[12.5px] text-[var(--qrew-muted)]">
+              <p className="text-[12.5px] text-[var(--text-muted)]">
                 Invite verified teammates, scope office roles, and manage membership access state.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-[var(--qrew-muted)]">
-            <span className="rounded-full border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-2.5 py-1 font-medium">
+          <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+            <span className="rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1 font-medium">
               {activeMembers.length} active members
             </span>
-            <span className="rounded-full border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-2.5 py-1 font-medium">
+            <span className="rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1 font-medium">
               {invitations.filter((i) => i.status === 'pending').length} pending invites
             </span>
           </div>
@@ -430,8 +430,8 @@ export function TenantMembersPanel({
           {/* Invite Form */}
           <div className="qrew-nested-surface p-4">
             <div className="mb-3 flex items-center gap-2">
-              <UserPlus className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-[var(--qrew-text)]">Invite member</h3>
+              <UserPlus className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">Invite member</h3>
             </div>
 
             <form onSubmit={handleInvite} className="space-y-3.5">
@@ -533,13 +533,13 @@ export function TenantMembersPanel({
           <div className="qrew-nested-surface p-4">
             <div className="mb-3 flex items-center gap-2">
               <MapPin className="h-4 w-4 text-[#0f766e] dark:text-[#2dd4bf]" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-[var(--qrew-text)]">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Assign member to office
               </h3>
             </div>
 
             {offices.length === 0 || activeMembers.length === 0 ? (
-              <div className="flex min-h-[132px] items-center justify-center rounded-md border border-dashed border-[var(--qrew-border-strong)] p-4 text-center text-xs text-[var(--qrew-muted)]">
+              <div className="flex min-h-[132px] items-center justify-center rounded-md border border-dashed border-[var(--border-strong)] p-4 text-center text-xs text-[var(--text-muted)]">
                 Create at least one office and active member to assign office roles.
               </div>
             ) : (
@@ -615,13 +615,13 @@ export function TenantMembersPanel({
         </div>
 
         {/* Members Table */}
-        <div className="border-t border-[var(--qrew-border-subtle)] px-5 py-4">
+        <div className="border-t border-[var(--border-subtle)] px-5 py-4">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h3 className="text-sm font-semibold text-[var(--qrew-text)]">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               Tenant Members ({filteredMembers.length})
             </h3>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] p-0.5">
+              <div className="flex rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] p-0.5">
                 {(['all', 'active', 'suspended', 'revoked'] as const).map((status) => (
                   <button
                     key={status}
@@ -629,8 +629,8 @@ export function TenantMembersPanel({
                     onClick={() => setMemberStatusFilter(status)}
                     className={
                       memberStatusFilter === status
-                        ? 'rounded-[4px] bg-[var(--qrew-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--qrew-text)] shadow-xs'
-                        : 'rounded-[4px] px-2.5 py-1 text-xs font-medium text-[var(--qrew-muted)] hover:text-[var(--qrew-text)]'
+                        ? 'rounded-[4px] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] shadow-xs'
+                        : 'rounded-[4px] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }
                   >
                     {status === 'all' ? 'All' : status}
@@ -640,7 +640,7 @@ export function TenantMembersPanel({
 
               <div className="relative min-w-[200px] flex-1 sm:w-56 sm:flex-none">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                   aria-hidden="true"
                 />
                 <input
@@ -656,11 +656,11 @@ export function TenantMembersPanel({
           </div>
 
           {filteredMembers.length === 0 ? (
-            <p className="py-6 text-center text-[13px] text-[var(--qrew-muted)]">
+            <p className="py-6 text-center text-[13px] text-[var(--text-muted)]">
               No members found.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-[var(--qrew-border)]">
+            <div className="overflow-x-auto rounded-lg border border-[var(--border-default)]">
               <table
                 className="w-full border-collapse text-left text-[13px]"
                 data-testid="tenant-members-table"
@@ -674,7 +674,7 @@ export function TenantMembersPanel({
                     <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {filteredMembers.map((member) => {
                     const isSelf =
                       (currentMembershipId !== undefined && member.id === currentMembershipId) ||
@@ -687,12 +687,12 @@ export function TenantMembersPanel({
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--panel-accent-light)] text-xs font-bold text-[var(--panel-accent)]">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-subtle)] text-xs font-bold text-[var(--text-link)]">
                               {getInitials(member.name || member.email)}
                             </div>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="truncate font-semibold text-[var(--qrew-text)]">
+                                <span className="truncate font-semibold text-[var(--text-primary)]">
                                   {member.name}
                                 </span>
                                 <span
@@ -708,7 +708,7 @@ export function TenantMembersPanel({
                                     : 'Tenant Local'}
                                 </span>
                               </div>
-                              <div className="truncate text-xs text-[var(--qrew-muted)]">
+                              <div className="truncate text-xs text-[var(--text-muted)]">
                                 {member.email}
                               </div>
                             </div>
@@ -741,7 +741,7 @@ export function TenantMembersPanel({
                                   <span
                                     key={cr.id}
                                     data-testid={`member-custom-role-${member.email}-${cr.key}`}
-                                    className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--qrew-text)]"
+                                    className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-primary)]"
                                   >
                                     <span>+{cr.name}</span>
                                     {canAssignRoles ? (
@@ -752,7 +752,7 @@ export function TenantMembersPanel({
                                         onClick={() =>
                                           void handleDetachCustomRole(member.id, cr.id)
                                         }
-                                        className="rounded p-0.5 text-[var(--qrew-muted)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
+                                        className="rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)]"
                                       >
                                         <X className="h-2.5 w-2.5" aria-hidden="true" />
                                       </button>
@@ -764,7 +764,7 @@ export function TenantMembersPanel({
                                     type="button"
                                     data-testid={`add-member-custom-role-${member.email}`}
                                     onClick={() => setManagingMembershipId(member.id)}
-                                    className="inline-flex items-center gap-0.5 rounded-[4px] border border-dashed border-[var(--qrew-border-strong)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--panel-accent)] transition-colors hover:border-[var(--panel-accent)] hover:bg-[var(--panel-accent-light)]"
+                                    className="inline-flex items-center gap-0.5 rounded-[4px] border border-dashed border-[var(--border-strong)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-link)] transition-colors hover:border-[var(--text-link)] hover:bg-[var(--accent-subtle)]"
                                   >
                                     <Plus className="h-2.5 w-2.5" aria-hidden="true" />
                                     <span>Custom role</span>
@@ -782,21 +782,21 @@ export function TenantMembersPanel({
                         </td>
                         <td className="px-4 py-3">
                           {member.officeAssignments.length === 0 ? (
-                            <span className="text-xs text-[var(--qrew-muted)]">None</span>
+                            <span className="text-xs text-[var(--text-muted)]">None</span>
                           ) : (
                             <div className="flex flex-wrap gap-1.5">
                               {member.officeAssignments.map((oa) => (
                                 <span
                                   key={oa.id}
-                                  className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-2 py-0.5 text-xs text-[var(--qrew-text)]"
+                                  className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-primary)]"
                                 >
                                   <Building2
-                                    className="h-3 w-3 text-[var(--qrew-muted)]"
+                                    className="h-3 w-3 text-[var(--text-muted)]"
                                     aria-hidden="true"
                                   />
                                   <span className="font-medium">{oa.officeName}:</span>
                                   <code className="font-mono text-[11px]">{oa.roleKey}</code>
-                                  <span className="text-[10px] text-[var(--qrew-muted)]">
+                                  <span className="text-[10px] text-[var(--text-muted)]">
                                     ({oa.status})
                                   </span>
                                   {oa.status === 'active' ? (
@@ -806,7 +806,7 @@ export function TenantMembersPanel({
                                       onClick={() =>
                                         handleRevokeOfficeAssignment(oa.officeId, oa.id)
                                       }
-                                      className="rounded p-0.5 text-[var(--qrew-muted)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
+                                      className="rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)]"
                                     >
                                       <X className="h-3 w-3" aria-hidden="true" />
                                     </button>
@@ -880,14 +880,14 @@ export function TenantMembersPanel({
         </div>
 
         {/* Invitations Table */}
-        <div className="border-t border-[var(--qrew-border-subtle)] px-5 py-4">
-          <h3 className="mb-3 text-sm font-semibold text-[var(--qrew-text)]">
+        <div className="border-t border-[var(--border-subtle)] px-5 py-4">
+          <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
             Invitations ({invitations.length})
           </h3>
           {invitations.length === 0 ? (
-            <p className="text-[13px] text-[var(--qrew-muted)]">No invitations sent yet.</p>
+            <p className="text-[13px] text-[var(--text-muted)]">No invitations sent yet.</p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-[var(--qrew-border)]">
+            <div className="overflow-x-auto rounded-lg border border-[var(--border-default)]">
               <table
                 className="w-full border-collapse text-left text-[13px]"
                 data-testid="invitations-table"
@@ -901,16 +901,18 @@ export function TenantMembersPanel({
                     <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {invitations.map((inv) => (
                     <tr
                       key={inv.id}
                       data-testid={`invitation-row-${inv.email}`}
                       className="qrew-table-row"
                     >
-                      <td className="px-4 py-3 font-medium text-[var(--qrew-text)]">{inv.email}</td>
-                      <td className="px-4 py-3 text-[var(--qrew-text)]">{inv.roleName}</td>
-                      <td className="px-4 py-3 text-[var(--qrew-muted)]">
+                      <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
+                        {inv.email}
+                      </td>
+                      <td className="px-4 py-3 text-[var(--text-primary)]">{inv.roleName}</td>
+                      <td className="px-4 py-3 text-[var(--text-muted)]">
                         {inv.officeName ?? '—'}
                       </td>
                       <td className="px-4 py-3">
@@ -927,7 +929,7 @@ export function TenantMembersPanel({
                             Revoke
                           </button>
                         ) : (
-                          <span className="text-[var(--qrew-muted)]">—</span>
+                          <span className="text-[var(--text-muted)]">—</span>
                         )}
                       </td>
                     </tr>

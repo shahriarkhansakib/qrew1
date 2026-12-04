@@ -161,21 +161,21 @@ export function TenantRolesPanel({
 
   return (
     <section id="roles" className="qrew-card-surface overflow-hidden" data-testid="roles-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--panel-accent-light)] text-[var(--panel-accent)]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent-subtle)] text-[var(--text-link)]">
             <Shield className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
               Roles &amp; Permission Assignment
             </h2>
-            <p className="text-[12.5px] text-[var(--qrew-muted)]">
+            <p className="text-[12.5px] text-[var(--text-muted)]">
               Compose custom tenant-wide or office-scoped roles from the active permission catalog.
             </p>
           </div>
         </div>
-        <span className="rounded-full border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--qrew-muted)]">
+        <span className="rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)]">
           {roles.filter((r) => !r.isSystem).length} custom ·{' '}
           {roles.filter((r) => r.isSystem).length} system
         </span>
@@ -185,8 +185,8 @@ export function TenantRolesPanel({
         {/* Create Custom Role Builder */}
         <div className="qrew-nested-surface p-4 xl:col-span-5">
           <div className="mb-3 flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-[var(--qrew-text)]">Create custom role</h3>
+            <KeyRound className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">Create custom role</h3>
           </div>
 
           <form onSubmit={handleCreateRole} className="space-y-3.5">
@@ -276,7 +276,7 @@ export function TenantRolesPanel({
                   <button
                     type="button"
                     onClick={() => setSelectedPermissions([])}
-                    className="text-[11px] font-medium text-[var(--panel-accent)] hover:underline"
+                    className="text-[11px] font-medium text-[var(--text-link)] hover:underline"
                   >
                     Clear selection
                   </button>
@@ -285,7 +285,7 @@ export function TenantRolesPanel({
 
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                   aria-hidden="true"
                 />
                 <input
@@ -298,18 +298,18 @@ export function TenantRolesPanel({
                 />
               </div>
 
-              <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-2.5">
+              <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5">
                 {filteredPermissions.length === 0 ? (
-                  <p className="py-3 text-center text-xs text-[var(--qrew-muted)]">
+                  <p className="py-3 text-center text-xs text-[var(--text-muted)]">
                     No matching permissions.
                   </p>
                 ) : (
                   filteredPermissions.slice(0, 60).map((perm) => (
                     <div
                       key={perm.key}
-                      className="rounded-[4px] px-2 py-1.5 transition-colors hover:bg-[var(--qrew-surface-muted)]"
+                      className="rounded-[4px] px-2 py-1.5 transition-colors hover:bg-[var(--bg-subtle)]"
                     >
-                      <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--qrew-text)]">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
                         <input
                           type="checkbox"
                           className="qrew-permission-checkbox"
@@ -320,7 +320,7 @@ export function TenantRolesPanel({
                         />
                         <code className="font-mono font-semibold">{perm.key}</code>
                       </label>
-                      <div className="mt-0.5 pl-6 text-[11px] text-[var(--qrew-muted)]">
+                      <div className="mt-0.5 pl-6 text-[11px] text-[var(--text-muted)]">
                         {perm.moduleKey} · {perm.description}
                       </div>
                     </div>
@@ -344,12 +344,12 @@ export function TenantRolesPanel({
         {/* Role Directory & Editor */}
         <div className="space-y-4 xl:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[var(--qrew-text)]">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               Tenant &amp; Office Roles ({filteredRoles.length})
             </h3>
             <div className="relative min-w-[200px] flex-1 sm:w-60 sm:flex-none">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                 aria-hidden="true"
               />
               <input
@@ -363,7 +363,7 @@ export function TenantRolesPanel({
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-[var(--qrew-border)]">
+          <div className="overflow-x-auto rounded-lg border border-[var(--border-default)]">
             <table
               className="w-full border-collapse text-left text-[13px]"
               data-testid="roles-table"
@@ -376,13 +376,13 @@ export function TenantRolesPanel({
                   <th className="px-4 py-2.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--qrew-border-subtle)]">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {filteredRoles.map((role) => (
                   <tr key={role.id} data-testid={`role-row-${role.key}`} className="qrew-table-row">
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-[var(--qrew-text)]">{role.name}</div>
-                      <div className="mt-0.5 text-xs text-[var(--qrew-muted)]">
-                        <code className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono">
+                      <div className="font-semibold text-[var(--text-primary)]">{role.name}</div>
+                      <div className="mt-0.5 text-xs text-[var(--text-muted)]">
+                        <code className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono">
                           {role.key}
                         </code>{' '}
                         · {role.isSystem ? 'system preset' : 'custom role'}
@@ -392,13 +392,13 @@ export function TenantRolesPanel({
                       <StatusBadge value={role.scopeType} />
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--panel-accent)]">
+                      <span className="inline-flex items-center rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-link)]">
                         {role.permissions.length} perms
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
                       {role.isSystem ? (
-                        <span className="text-xs text-[var(--qrew-muted)]">—</span>
+                        <span className="text-xs text-[var(--text-muted)]">—</span>
                       ) : (
                         <div className="flex justify-end gap-1.5">
                           <button
@@ -432,9 +432,9 @@ export function TenantRolesPanel({
           </div>
 
           {editingRole ? (
-            <div className="rounded-lg border border-[var(--panel-accent)] bg-[var(--panel-accent-light)] p-4">
+            <div className="rounded-lg border border-[var(--text-link)] bg-[var(--accent-subtle)] p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h4 className="text-sm font-semibold text-[var(--qrew-text)]">
+                <h4 className="text-sm font-semibold text-[var(--text-primary)]">
                   Edit role: <code className="font-mono">{editingRole.key}</code>
                 </h4>
                 <StatusBadge value={editingRole.scopeType} />
@@ -453,7 +453,7 @@ export function TenantRolesPanel({
                 />
               </div>
 
-              <div className="mb-3 max-h-40 space-y-1 overflow-y-auto rounded-md border border-[var(--qrew-border)] bg-[var(--qrew-surface)] p-2.5">
+              <div className="mb-3 max-h-40 space-y-1 overflow-y-auto rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5">
                 {permissions
                   .filter(
                     (perm) =>
@@ -467,7 +467,7 @@ export function TenantRolesPanel({
                   .map((perm) => (
                     <label
                       key={perm.key}
-                      className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs text-[var(--qrew-text)] hover:bg-[var(--qrew-surface-muted)]"
+                      className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                     >
                       <input
                         type="checkbox"

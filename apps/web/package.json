@@ -11,6 +11,7 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "typecheck": "tsc --noEmit",
+    "test:unit": "node --test tests/theme-tokens.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

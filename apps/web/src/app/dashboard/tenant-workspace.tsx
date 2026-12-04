@@ -329,13 +329,13 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
       subtitle={
         <>
           <span>Active organization:</span>
-          <strong className="text-[var(--qrew-text)]">{tenant.name}</strong>
+          <strong className="text-[var(--text-primary)]">{tenant.name}</strong>
           <StatusBadge value={tenant.roleKey} testId="active-tenant-role" />
           <span className="inline-flex items-center gap-1.5">
             <span>· ID:</span>
             <code
               data-testid="active-tenant-id"
-              className="rounded-[4px] border border-[var(--qrew-border-subtle)] bg-[var(--qrew-surface-muted)] px-1.5 py-0.5 font-mono text-[11px]"
+              className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px]"
             >
               {tenant.id}
             </code>
@@ -358,22 +358,22 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
         ) : undefined
       }
       sidebarTopSlot={
-        <div className="space-y-1.5 rounded-md border border-[var(--panel-accent-hover)] bg-[var(--panel-accent-light)] p-2.5">
-          <div className="text-[10px] font-semibold tracking-wider text-[var(--panel-accent)] uppercase">
+        <div className="space-y-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-2.5">
+          <div className="text-[10px] font-semibold tracking-wider text-[var(--text-link)] uppercase">
             Tenant Sub-Platform
           </div>
-          <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+          <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
             {tenant.name}
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs text-[var(--qrew-muted)]">
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
             <code className="truncate font-mono">/t/{tenant.slug}</code>
             <StatusBadge value={tenant.roleKey} />
           </div>
           {context.canReturnToUniversalHub ? (
-            <div className="border-t border-[var(--qrew-border)] pt-1.5">
+            <div className="border-t border-[var(--border-default)] pt-1.5">
               <Link
                 href="/dashboard"
-                className="text-[11px] font-semibold text-[var(--panel-accent)] hover:underline"
+                className="text-[11px] font-semibold text-[var(--text-link)] hover:underline"
               >
                 Switch tenant in Universal Hub →
               </Link>
@@ -383,19 +383,19 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
       }
       sidebarFooterSlot={
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--panel-btn)] text-xs font-bold text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-default)] text-xs font-bold text-white">
             {getInitials(membership.name || membership.email)}
           </div>
           <div className="min-w-0 space-y-0.5">
-            <div className="truncate text-[13px] font-semibold text-[var(--qrew-text)]">
+            <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
               {membership.name}
             </div>
-            <div data-testid="user-email" className="truncate text-[11px] text-[var(--qrew-muted)]">
+            <div data-testid="user-email" className="truncate text-[11px] text-[var(--text-muted)]">
               Signed in as <strong>{membership.email}</strong>
             </div>
             <div
               data-testid="workspace-account-type"
-              className="text-[10px] font-medium text-[var(--qrew-muted)]"
+              className="text-[10px] font-medium text-[var(--text-muted)]"
             >
               {context.actorKind === 'universal_user'
                 ? 'Universal Account Session'
@@ -464,14 +464,14 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
           </section>
 
           <section className="qrew-card-surface p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--qrew-border-subtle)] pb-5">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-lg font-bold text-[var(--qrew-text)]">{tenant.name}</h2>
+                  <h2 className="text-lg font-bold text-[var(--text-primary)]">{tenant.name}</h2>
                   <StatusBadge value={tenant.status} />
                   <StatusBadge value={tenant.roleKey} />
                 </div>
-                <p className="text-xs text-[var(--qrew-muted)]">
+                <p className="text-xs text-[var(--text-muted)]">
                   Sub-platform path: <code className="font-mono">/t/{tenant.slug}</code>
                 </p>
               </div>
@@ -498,34 +498,34 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
               <button
                 type="button"
                 onClick={() => setActiveTab('offices')}
-                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+                className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--text-link)]"
               >
                 <div>
-                  <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                  <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">
                     Offices
                   </div>
-                  <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                  <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                     {offices.length} branch office{offices.length === 1 ? '' : 's'}
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
               </button>
 
               {canManageMembers ? (
                 <button
                   type="button"
                   onClick={() => setActiveTab('members')}
-                  className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+                  className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--text-link)]"
                 >
                   <div>
-                    <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                    <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">
                       Members &amp; Invites
                     </div>
-                    <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                    <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                       {members.length} members · {pendingInvitesCount} pending
                     </div>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
                 </button>
               ) : null}
 
@@ -533,17 +533,17 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
                 <button
                   type="button"
                   onClick={() => setActiveTab('roles')}
-                  className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--panel-accent)]"
+                  className="qrew-nested-surface flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[var(--text-link)]"
                 >
                   <div>
-                    <div className="text-xs font-semibold text-[var(--qrew-muted)] uppercase">
+                    <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">
                       Tenant Roles
                     </div>
-                    <div className="mt-1 text-sm font-semibold text-[var(--qrew-text)]">
+                    <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                       {roles.length} configured roles
                     </div>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-[var(--panel-accent)]" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 text-[var(--text-link)]" aria-hidden="true" />
                 </button>
               ) : null}
             </div>
@@ -558,15 +558,15 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
           data-testid="tenant-view-offices"
           className="qrew-card-surface flex flex-col"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--qrew-border-subtle)] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
             <div className="flex items-center gap-2.5">
               <MapPin className="h-4 w-4 text-[#0f766e] dark:text-[#2dd4bf]" aria-hidden="true" />
               <div>
-                <h2 className="text-[15px] font-semibold text-[var(--qrew-text)]">
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                   Branch &amp; Facility Offices ({filteredOffices.length})
                 </h2>
-                <p className="text-xs text-[var(--qrew-muted)]">
-                  Scoped under <strong className="text-[var(--qrew-text)]">{tenant.name}</strong>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Scoped under <strong className="text-[var(--text-primary)]">{tenant.name}</strong>
                 </p>
               </div>
             </div>
@@ -574,7 +574,7 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
             {offices.length > 3 ? (
               <div className="relative w-full sm:w-56">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--qrew-muted)]"
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                   aria-hidden="true"
                 />
                 <input
@@ -592,11 +592,11 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
           <div className="space-y-5 p-5">
             {loadingOffices ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-                <div className="h-24 animate-pulse rounded-lg bg-[var(--qrew-surface-muted)]" />
-                <div className="h-24 animate-pulse rounded-lg bg-[var(--qrew-surface-muted)]" />
+                <div className="h-24 animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
+                <div className="h-24 animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
               </div>
             ) : offices.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-[var(--qrew-border-strong)] bg-[var(--qrew-surface-nested)] p-8 text-center text-sm text-[var(--qrew-muted)]">
+              <div className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] p-8 text-center text-sm text-[var(--text-muted)]">
                 No offices yet in this tenant.
               </div>
             ) : (
@@ -605,20 +605,20 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
                   <li
                     key={office.id}
                     data-testid={`office-item-${office.slug}`}
-                    className="flex flex-col justify-between gap-3 rounded-lg border border-[var(--qrew-border)] bg-[var(--qrew-surface)] px-4 py-3.5 shadow-xs transition-all hover:border-[#0f766e] dark:hover:border-[#2dd4bf]"
+                    className="flex flex-col justify-between gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3.5 shadow-xs transition-all hover:border-[#0f766e] dark:hover:border-[#2dd4bf]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-[var(--qrew-text)]">
+                        <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
                           <strong>{office.name}</strong>
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--qrew-muted)]">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                           <code className="font-mono">{office.slug}</code>
                         </div>
                       </div>
                       <StatusBadge value={office.status} />
                     </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-[var(--qrew-border-subtle)] pt-2.5">
+                    <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5">
                       <StatusBadge value={office.officeRoleKey ?? office.effectiveRoleKey} />
                       <Link
                         href={`/t/${tenant.slug}/offices/${office.id}`}
@@ -636,7 +636,7 @@ export function TenantWorkspace({ initialContext }: TenantWorkspaceProps) {
 
             {canCreateOffice ? (
               <div className="qrew-nested-surface p-4">
-                <h3 className="mb-3 text-sm font-semibold text-[var(--qrew-text)]">
+                <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
                   Create office
                 </h3>
                 <form onSubmit={handleCreateOffice} className="grid gap-3.5 sm:grid-cols-2">

@@ -30,11 +30,11 @@ export function CopyButton({ value, label, ariaLabel, testId }: CopyButtonProps)
       data-testid={testId}
       aria-label={ariaLabel ?? (label ? `Copy ${label}` : 'Copy to clipboard')}
       title={copied ? 'Copied' : 'Copy to clipboard'}
-      className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--qrew-border)] bg-[var(--qrew-surface-muted)] px-2 py-1 text-[11px] font-medium text-[var(--qrew-muted)] transition-colors hover:border-[var(--panel-accent)] hover:bg-[var(--panel-accent-light)] hover:text-[var(--panel-accent)]"
+      className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--text-link)] hover:bg-[var(--accent-subtle)] hover:text-[var(--text-link)]"
     >
       {copied ? (
         <>
-          <Check className="h-3 w-3 text-[var(--color-success)]" aria-hidden="true" />
+          <Check className="h-3 w-3 text-[var(--status-success)]" aria-hidden="true" />
           <span>Copied</span>
         </>
       ) : (
